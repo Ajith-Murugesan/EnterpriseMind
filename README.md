@@ -13,6 +13,8 @@ The project foundation includes:
   probes.
 - Identity persistence, Argon2id password hashing, access tokens, rotating HttpOnly refresh
   sessions, logout revocation, and server-enforced permission dependencies.
+- Provider-neutral LLM contracts with deterministic local and Groq adapters, model allowlisting,
+  immutable versioned prompts, structured-output validation, and model execution traces.
 - PostgreSQL with pgvector and Redis services through Docker Compose.
 - Frontend and backend test scaffolding.
 

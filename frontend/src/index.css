@@ -559,6 +559,135 @@ h1 {
   font-weight: 700;
 }
 
+.admin-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.settings-card,
+.prompt-card {
+  padding: 20px;
+  border: 1px solid var(--ink-200);
+  border-radius: 13px;
+  background: white;
+}
+
+.settings-card > header,
+.prompt-card > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.settings-card h2 {
+  margin-bottom: 5px;
+  font-size: 18px;
+}
+
+.settings-card header p {
+  margin: 0;
+  color: var(--ink-600);
+  font-size: 11px;
+}
+
+.settings-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px;
+  margin-bottom: 16px;
+}
+
+.settings-form-grid label {
+  color: var(--ink-700);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.settings-form-grid input,
+.settings-form-grid select,
+.settings-form-grid textarea {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 9px 11px;
+  border: 1px solid var(--ink-200);
+  border-radius: 9px;
+  background: white;
+  color: var(--ink-900);
+  font: inherit;
+}
+
+.settings-form-grid input,
+.settings-form-grid select {
+  height: 40px;
+}
+
+.settings-form-grid textarea {
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.wide-field {
+  grid-column: 1 / -1;
+}
+
+.prompt-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.prompt-card header strong,
+.prompt-card header small {
+  display: block;
+}
+
+.prompt-card header small,
+.prompt-card header span {
+  margin-top: 3px;
+  color: var(--ink-500);
+  font-size: 10px;
+}
+
+.prompt-version {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--ink-100);
+}
+
+.prompt-version span strong,
+.prompt-version span small {
+  display: block;
+}
+
+.prompt-version span small {
+  margin-top: 2px;
+  color: var(--ink-500);
+  font-size: 9px;
+}
+
+.prompt-version b {
+  color: #21976a;
+  font-size: 10px;
+}
+
+.prompt-version button {
+  padding: 5px 8px;
+  border: 1px solid var(--ink-200);
+  border-radius: 7px;
+  background: white;
+  color: var(--cyan);
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 700;
+}
+
 .activity-row {
   display: flex;
   align-items: center;
@@ -812,6 +941,11 @@ h1 {
 
   .login-art {
     display: none;
+  }
+
+  .admin-grid,
+  .prompt-grid {
+    grid-template-columns: 1fr;
   }
 }
 

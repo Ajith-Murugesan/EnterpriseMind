@@ -42,6 +42,10 @@ services:
       ENTERPRISEMIND_DATABASE_URL: postgresql+asyncpg://enterprisemind:enterprisemind@postgres:5432/enterprisemind
       ENTERPRISEMIND_REDIS_URL: redis://redis:6379/0
       ENTERPRISEMIND_JWT_SECRET: ${ENTERPRISEMIND_JWT_SECRET:-development-only-change-me-at-least-32-bytes}
+      ENTERPRISEMIND_LLM_PROVIDER: ${ENTERPRISEMIND_LLM_PROVIDER:-fake}
+      ENTERPRISEMIND_LLM_ALLOWED_MODELS: ${ENTERPRISEMIND_LLM_ALLOWED_MODELS:-["fake-enterprise-model"]}
+      ENTERPRISEMIND_LLM_DEFAULT_MODEL: ${ENTERPRISEMIND_LLM_DEFAULT_MODEL:-fake-enterprise-model}
+      ENTERPRISEMIND_GROQ_API_KEY: ${ENTERPRISEMIND_GROQ_API_KEY:-}
     depends_on:
       postgres:
         condition: service_healthy

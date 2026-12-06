@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 
 import { AppShell } from '../components/layout/AppShell'
+import { LlmAdminPage } from '../features/admin/llm/LlmAdminPage'
 import { LoginPage } from '../features/auth/LoginPage'
 import { PermissionRoute } from '../features/auth/PermissionRoute'
 import { ProtectedRoute } from '../features/auth/ProtectedRoute'
@@ -87,6 +88,14 @@ export const router = createBrowserRouter([
                 title="Analytics"
                 description="Monitor LLM, RAG, agent, and application performance."
               />
+            ),
+          },
+          {
+            path: 'admin/llm',
+            element: (
+              <PermissionRoute permission="admin:manage">
+                <LlmAdminPage />
+              </PermissionRoute>
             ),
           },
           {

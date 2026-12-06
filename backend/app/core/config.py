@@ -1,6 +1,6 @@
 from functools import lru_cache
 
-from pydantic import Field
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -28,6 +28,28 @@ class Settings(BaseSettings):
     refresh_cookie_name: str = "enterprisemind_refresh"
     refresh_cookie_secure: bool = False
     automatic_account_activation: bool = True
+    llm_provider: str = "fake"
+    groq_api_key: SecretStr | None = None
+    groq_base_url: str = "https://api.groq.com/openai/v1"
+    llm_allowed_models: list[str] = Field(default_factory=lambda: ["fake-enterprise-model"])
+    llm_default_model: str = "fake-enterprise-model"
+    llm_temperature: float = Field(default=0.1, ge=0, le=2)
+    llm_max_tokens: int = Field(default=2048, ge=1, le=32768)
+    llm_timeout_seconds: float = Field(default=30, gt=0, le=300)
+    llm_max_retries: int = Field(default=2, ge=0, le=5)
+    structured_repair_attempts: int = Field(default=1, ge=0, le=2)
+
+    @model_validator(mode="after")
+    def validate_llm_configuration(self) -> "Settings":
+        if self.llm_default_model not in self.llm_allowed_models:
+            raise ValueError("The default LLM model must be present in the model allowlist.")
+        if self.llm_provider == "groq" and (
+            self.groq_api_key is None or not self.groq_api_key.get_secret_value()
+        ):
+            raise ValueError("ENTERPRISEMIND_GROQ_API_KEY is required for the Groq provider.")
+        if self.llm_provider not in {"fake", "groq"}:
+            raise ValueError("The LLM provider must be either 'fake' or 'groq'.")
+        return self
 
 
 @lru_cache

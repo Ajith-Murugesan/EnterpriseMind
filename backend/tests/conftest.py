@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 from app.core.permissions import ROLE_PERMISSIONS, PermissionCode
 from app.db.base import Base
-from app.db.models import Permission, Role
+from app.db.models import ModelConfiguration, Permission, Role
 from app.db.session import get_session
 from app.main import app
 
@@ -31,6 +31,19 @@ async def session_factory() -> AsyncIterator[async_sessionmaker[AsyncSession]]:
                     permissions=[permissions[code] for code in role_permissions],
                 )
             )
+        session.add(
+            ModelConfiguration(
+                provider="fake",
+                default_model="fake-enterprise-model",
+                allowed_models=["fake-enterprise-model"],
+                temperature=0.1,
+                max_tokens=2048,
+                timeout_seconds=30,
+                max_retries=2,
+                is_active=True,
+                created_by_id=None,
+            )
+        )
         await session.commit()
 
     yield factory
