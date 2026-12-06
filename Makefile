@@ -1,7 +1,10 @@
-.PHONY: backend-dev backend-test frontend-dev frontend-test frontend-build lint compose-up compose-down
+.PHONY: backend-dev backend-migrate backend-test frontend-dev frontend-test frontend-build lint compose-up compose-down
 
 backend-dev:
 	cd backend && .venv/bin/uvicorn app.main:app --reload
+
+backend-migrate:
+	cd backend && .venv/bin/alembic upgrade head
 
 backend-test:
 	cd backend && .venv/bin/pytest

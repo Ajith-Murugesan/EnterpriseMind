@@ -41,6 +41,7 @@ services:
       ENTERPRISEMIND_CORS_ORIGINS: '["http://localhost:5173"]'
       ENTERPRISEMIND_DATABASE_URL: postgresql+asyncpg://enterprisemind:enterprisemind@postgres:5432/enterprisemind
       ENTERPRISEMIND_REDIS_URL: redis://redis:6379/0
+      ENTERPRISEMIND_JWT_SECRET: ${ENTERPRISEMIND_JWT_SECRET:-development-only-change-me-at-least-32-bytes}
     depends_on:
       postgres:
         condition: service_healthy

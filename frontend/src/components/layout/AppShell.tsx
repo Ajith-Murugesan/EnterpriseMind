@@ -2,6 +2,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 
 import { BrandMark } from '../common/BrandMark'
 import { Icon, type IconName } from '../common/Icon'
+import { useAuthStore } from '../../features/auth/auth-store'
 
 interface NavigationItem {
   label: string
@@ -41,6 +42,9 @@ const navigation: Array<{ label: string; items: NavigationItem[] }> = [
 export function AppShell() {
   const location = useLocation()
   const navigate = useNavigate()
+  const user = useAuthStore((state) => state.user)
+  const logout = useAuthStore((state) => state.logout)
+  const hasPermission = useAuthStore((state) => state.hasPermission)
   const currentLabel =
     navigation.flatMap((group) => group.items).find((item) => location.pathname.startsWith(item.path))
       ?.label ?? 'Workspace'
@@ -59,17 +63,19 @@ export function AppShell() {
           {navigation.map((group) => (
             <div className="nav-group" key={group.label}>
               <p>{group.label}</p>
-              {group.items.map((item) => (
-                <NavLink
-                  className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
-                  key={item.path}
-                  to={item.path}
-                >
-                  <Icon name={item.icon} />
-                  <span>{item.label}</span>
-                  {item.badge ? <b>{item.badge}</b> : null}
-                </NavLink>
-              ))}
+              {group.items
+                .filter(() => group.label !== 'Administration' || hasPermission('admin:manage'))
+                .map((item) => (
+                  <NavLink
+                    className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
+                    key={item.path}
+                    to={item.path}
+                  >
+                    <Icon name={item.icon} />
+                    <span>{item.label}</span>
+                    {item.badge ? <b>{item.badge}</b> : null}
+                  </NavLink>
+                ))}
             </div>
           ))}
         </nav>
@@ -77,11 +83,17 @@ export function AppShell() {
           <NavLink to="/dashboard" className="user-identity">
             <span className="avatar">AM</span>
             <span>
-              <strong>Ajith Murugesan</strong>
-              <small>Manager workspace</small>
+              <strong>{user?.full_name}</strong>
+              <small>{user?.role.replace('_', ' ').toLowerCase()} workspace</small>
             </span>
           </NavLink>
-          <button type="button" aria-label="Log out" onClick={() => navigate('/login')}>
+          <button
+            type="button"
+            aria-label="Log out"
+            onClick={() => {
+              void logout().then(() => navigate('/login', { replace: true }))
+            }}
+          >
             <Icon name="logout" />
           </button>
         </div>

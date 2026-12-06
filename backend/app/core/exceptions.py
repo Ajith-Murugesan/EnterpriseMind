@@ -4,6 +4,8 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from app.core.errors import AppError
+
 
 def _problem(
     request: Request,
@@ -46,5 +48,16 @@ async def validation_exception_handler(
     )
 
 
+async def app_exception_handler(request: Request, exc: AppError) -> JSONResponse:
+    return _problem(
+        request,
+        status_code=exc.status_code,
+        code=exc.code,
+        title=exc.title,
+        detail=exc.detail,
+    )
+
+
 def register_exception_handlers(application: FastAPI) -> None:
+    application.add_exception_handler(AppError, app_exception_handler)
     application.add_exception_handler(RequestValidationError, validation_exception_handler)

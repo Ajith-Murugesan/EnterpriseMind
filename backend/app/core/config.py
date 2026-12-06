@@ -21,6 +21,13 @@ class Settings(BaseSettings):
         "postgresql+asyncpg://enterprisemind:enterprisemind@localhost:5432/enterprisemind"
     )
     redis_url: str = "redis://localhost:6379/0"
+    jwt_secret: str = "development-only-change-me-at-least-32-bytes"
+    jwt_algorithm: str = "HS256"
+    access_token_minutes: int = 15
+    refresh_token_days: int = 14
+    refresh_cookie_name: str = "enterprisemind_refresh"
+    refresh_cookie_secure: bool = False
+    automatic_account_activation: bool = True
 
 
 @lru_cache

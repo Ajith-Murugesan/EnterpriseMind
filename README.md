@@ -11,6 +11,8 @@ The project foundation includes:
 - The approved responsive EnterpriseMind application shell and initial dashboard.
 - FastAPI with versioned APIs, typed settings, request IDs, stable validation errors, and health
   probes.
+- Identity persistence, Argon2id password hashing, access tokens, rotating HttpOnly refresh
+  sessions, logout revocation, and server-enforced permission dependencies.
 - PostgreSQL with pgvector and Redis services through Docker Compose.
 - Frontend and backend test scaffolding.
 
@@ -24,6 +26,7 @@ Feature modules are being implemented in the dependency order defined by the pro
 cd backend
 python3 -m venv .venv
 .venv/bin/pip install -e ".[dev]"
+.venv/bin/alembic upgrade head
 .venv/bin/uvicorn app.main:app --reload
 ```
 

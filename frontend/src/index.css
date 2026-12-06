@@ -707,6 +707,60 @@ h1 {
   width: 100%;
 }
 
+.login-panel button.primary-button {
+  border: 0;
+  cursor: pointer;
+}
+
+.login-panel button.primary-button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.field-error {
+  display: block;
+  margin-top: 5px;
+  color: #b42318;
+}
+
+.form-error {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border: 1px solid #f3b4ad;
+  border-radius: 9px;
+  background: #fff1ef;
+  color: #8f1d14;
+  font-size: 12px;
+}
+
+.auth-alternate {
+  margin: 16px 0 0;
+  text-align: center;
+  color: var(--ink-600);
+  font-size: 12px;
+}
+
+.account-created {
+  padding: 18px;
+  border: 1px solid #b5dfcd;
+  border-radius: 12px;
+  background: #edf9f4;
+}
+
+.account-created p {
+  margin: 6px 0 18px;
+  color: var(--ink-600);
+}
+
+.session-loading {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  background: var(--ink-950);
+  color: white;
+  font-weight: 700;
+}
+
 .login-art {
   display: grid;
   place-items: center;

@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { useAuthStore } from '../features/auth/auth-store'
 import { App } from './App'
 
 vi.mock('../services/health-service', () => ({
@@ -14,9 +15,24 @@ vi.mock('../services/health-service', () => ({
   }),
 }))
 
+const authenticatedUser = {
+      id: 'test-user',
+      full_name: 'Ajith Murugesan',
+      email: 'ajith@example.com',
+      is_active: true,
+  role: 'MANAGER' as const,
+      permissions: ['document:read', 'analytics:read'],
+      created_at: '2026-12-07T00:00:00Z',
+}
+
 describe('App', () => {
   beforeEach(() => {
     window.history.pushState({}, '', '/dashboard')
+    useAuthStore.setState({
+      status: 'authenticated',
+      user: authenticatedUser,
+      bootstrap: vi.fn().mockResolvedValue(undefined),
+    })
   })
 
   it('renders the approved dashboard shell', async () => {

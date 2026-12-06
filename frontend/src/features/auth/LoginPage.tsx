@@ -1,30 +1,84 @@
-import { Link } from 'react-router-dom'
+import { zodResolver } from '@hookform/resolvers/zod'
+import axios from 'axios'
+import { useEffect } from 'react'
+import { useForm } from 'react-hook-form'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { z } from 'zod'
 
 import { BrandMark } from '../../components/common/BrandMark'
+import { useAuthStore } from './auth-store'
+import type { ApiProblem } from './auth-types'
+
+const loginSchema = z.object({
+  email: z.email('Enter a valid work email.'),
+  password: z.string().min(1, 'Enter your password.'),
+})
+
+type LoginValues = z.infer<typeof loginSchema>
 
 export function LoginPage() {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const login = useAuthStore((state) => state.login)
+  const status = useAuthStore((state) => state.status)
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<LoginValues>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { email: '', password: '' },
+  })
+
+  useEffect(() => {
+    if (status === 'authenticated') {
+      const target = (location.state as { from?: string } | null)?.from ?? '/dashboard'
+      navigate(target, { replace: true })
+    }
+  }, [location.state, navigate, status])
+
+  const submit = handleSubmit(async (values) => {
+    try {
+      await login(values.email, values.password)
+    } catch (error) {
+      const detail = axios.isAxiosError<ApiProblem>(error)
+        ? error.response?.data.detail
+        : undefined
+      setError('root', { message: detail ?? 'Unable to sign in. Try again.' })
+    }
+  })
+
   return (
     <main className="login-page">
       <section className="login-panel">
-        <Link className="login-brand" to="/dashboard">
+        <Link className="login-brand" to="/login">
           <BrandMark />
           <strong>EnterpriseMind</strong>
         </Link>
         <div className="page-kicker">Welcome back</div>
         <h1>Sign in to your workspace</h1>
         <p>Access enterprise knowledge and orchestrate work with confidence.</p>
-        <form>
+        <form onSubmit={submit}>
           <label>
             Work email
-            <input type="email" defaultValue="ajith@enterprisemind.ai" autoComplete="email" />
+            <input type="email" autoComplete="email" {...register('email')} />
+            {errors.email ? <small className="field-error">{errors.email.message}</small> : null}
           </label>
           <label>
             Password
-            <input type="password" defaultValue="wireframe" autoComplete="current-password" />
+            <input type="password" autoComplete="current-password" {...register('password')} />
+            {errors.password ? (
+              <small className="field-error">{errors.password.message}</small>
+            ) : null}
           </label>
-          <Link className="primary-button" to="/dashboard">
-            Sign in securely
-          </Link>
+          {errors.root ? <div className="form-error">{errors.root.message}</div> : null}
+          <button className="primary-button" type="submit" disabled={isSubmitting}>
+            {isSubmitting ? 'Signing in…' : 'Sign in securely'}
+          </button>
+          <p className="auth-alternate">
+            New to EnterpriseMind? <Link to="/register">Create an account</Link>
+          </p>
         </form>
       </section>
       <aside className="login-art">
