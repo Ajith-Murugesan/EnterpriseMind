@@ -285,6 +285,36 @@ svg {
   background: rgb(0 0 0 / 10%);
 }
 
+.sidebar-user-profile {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+}
+
+.sidebar-logout {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  place-items: center;
+  border-radius: 8px;
+  background: transparent;
+  color: #7f94aa;
+  cursor: pointer;
+}
+
+.sidebar-logout:hover {
+  background: rgb(255 255 255 / 8%);
+  color: white;
+}
+
+.sidebar-logout svg {
+  width: 16px;
+  height: 16px;
+}
+
 .avatar {
   display: inline-grid;
   width: 34px;

@@ -161,11 +161,13 @@ function sidebar(path) {
           `).join("")}
         `).join("")}
       </nav>
-      <a class="sidebar-user" href="${href("/profile")}">
-        <span class="avatar">AM</span>
-        <span class="user-copy"><strong>Ajith Murugesan</strong><small>Manager workspace</small></span>
-        ${icon("chevron")}
-      </a>
+      <div class="sidebar-user">
+        <a class="sidebar-user-profile" href="${href("/profile")}">
+          <span class="avatar">AM</span>
+          <span class="user-copy"><strong>Ajith Murugesan</strong><small>Manager workspace</small></span>
+        </a>
+        <button class="sidebar-logout" data-action="logout" aria-label="Log out">${icon("logout")}</button>
+      </div>
     </aside>
   `;
 }
@@ -263,7 +265,7 @@ function authPage(mode) {
           <input id="password" type="password" value="${login ? "wireframe" : ""}" placeholder="Minimum 12 characters" />
           ${login ? "" : `<div class="field-help">Use 12+ characters with uppercase, number, and symbol.</div>`}
         </div>
-        ${login ? `<div class="inline-actions" style="justify-content:space-between;margin-bottom:16px"><label style="margin:0"><input type="checkbox" checked style="width:auto;height:auto"> Keep me signed in</label><a href="#" style="color:var(--cyan-500);font-size:11px;font-weight:700">Forgot password?</a></div>` : ""}
+        ${login ? `<div class="inline-actions" style="justify-content:space-between;margin-bottom:16px"><label style="margin:0"><input type="checkbox" checked style="width:auto;height:auto"> Keep me signed in</label><button class="btn ghost sm" data-action="forgot-password" style="color:var(--cyan-500)">Forgot password?</button></div>` : ""}
         <a class="btn accent" href="${href("/dashboard")}">${login ? "Sign in securely" : "Create account"} ${icon("arrow")}</a>
         <div class="auth-foot">${login ? `New to EnterpriseMind? <a href="${href("/register")}">Create an account</a>` : `Already have an account? <a href="${href("/login")}">Sign in</a>`}</div>
       </section>
@@ -569,7 +571,7 @@ function documentDetailPage() {
         <button class="btn secondary" data-action="toast" data-message="Reprocessing started">${icon("refresh")} Reprocess</button>
         <button class="btn secondary" data-action="toast" data-message="Document downloaded">${icon("download")} Download</button>
       `)}
-      <div class="tabs"><button class="tab active">Preview</button><button class="tab">Metadata</button><button class="tab">Indexed chunks</button><button class="tab">Processing history</button><button class="tab">Access</button></div>
+      <div class="tabs"><button class="tab active" data-action="detail-tab" data-panel="document-preview">Preview</button><button class="tab" data-action="detail-tab" data-panel="document-metadata">Metadata</button><button class="tab" data-action="detail-tab" data-panel="document-chunks">Indexed chunks</button><button class="tab" data-action="detail-tab" data-panel="document-history">Processing history</button><button class="tab" data-action="detail-tab" data-panel="document-access">Access</button></div>
       <section class="grid main-aside">
         <div class="card document-preview">
           <article class="paper">
@@ -677,7 +679,7 @@ function agentDetailPage() {
       </section>
       <section class="grid main-aside" style="margin-top:18px">
         <div class="card">
-          <div class="card-header"><h2>Execution timeline</h2><div class="segmented"><button class="active">Timeline</button><button>State</button><button>Logs</button></div></div>
+          <div class="card-header"><h2>Execution timeline</h2><div class="segmented"><button class="active" data-action="detail-tab" data-panel="execution-timeline">Timeline</button><button data-action="detail-tab" data-panel="execution-state">State</button><button data-action="detail-tab" data-panel="execution-logs">Logs</button></div></div>
           <div class="card-body">
             <div class="timeline">
               <div class="timeline-item done"><span class="timeline-dot"></span><h3>Supervisor created execution plan</h3><p>Intent: complaint_investigation • 6 nodes • 248 ms</p></div>
@@ -820,7 +822,7 @@ function reportDetailPage() {
         <button class="btn secondary" data-action="toast" data-message="Report shared">${icon("link")} Share</button>
         <button class="btn primary" data-action="toast" data-message="Report exported as PDF">${icon("download")} Export PDF</button>
       `)}
-      <div class="tabs"><button class="tab active">Report</button><button class="tab">Evidence</button><button class="tab">Agent trace</button><button class="tab">Versions</button></div>
+      <div class="tabs"><button class="tab active" data-action="detail-tab" data-panel="report-view">Report</button><button class="tab" data-action="detail-tab" data-panel="report-evidence">Evidence</button><button class="tab" data-action="detail-tab" data-panel="report-trace">Agent trace</button><button class="tab" data-action="detail-tab" data-panel="report-versions">Versions</button></div>
       <section class="grid main-aside">
         <div class="card">
           <div class="report-cover"><div class="eyebrow" style="color:var(--lime-400)">EnterpriseMind Intelligence Report</div><h2>Customer Complaint Resolution</h2><p>Order ORD-1024 • Customer CUST-2048</p></div>
@@ -946,7 +948,7 @@ function adminUsersPage(roles = false) {
   ];
   const content = `
     <div class="page">
-      ${pageHeader("Administration", roles ? "Roles & permissions" : "User management", roles ? "Define least-privilege access across EnterpriseMind capabilities." : "Manage account lifecycle, roles, and organizational access.", `<button class="btn accent" data-action="open-user">${icon("plus")} ${roles ? "Create role" : "Add user"}</button>`)}
+      ${pageHeader("Administration", roles ? "Roles & permissions" : "User management", roles ? "Define least-privilege access across EnterpriseMind capabilities." : "Manage account lifecycle, roles, and organizational access.", `<button class="btn accent" data-action="${roles ? "open-role" : "open-user"}">${icon("plus")} ${roles ? "Create role" : "Add user"}</button>`)}
       ${adminTabs(roles ? "/admin/roles" : "/admin/users")}
       ${roles ? `
         <section class="grid cols-4">
@@ -1218,6 +1220,77 @@ function showAddUser() {
   `, `<button class="btn secondary" data-action="close-modal">Cancel</button><button class="btn accent" data-action="save-user">Send invitation</button>`);
 }
 
+function showForgotPassword() {
+  showModal("Reset your password", `
+    <p class="muted">Enter your work email. If an active account exists, EnterpriseMind will send secure reset instructions.</p>
+    <div class="field"><label for="reset-email">Work email</label><input id="reset-email" type="email" value="ajith@enterprisemind.ai" /></div>
+    <div class="notice">${icon("guard")}<span>For security, the response does not reveal whether an email is registered.</span></div>
+  `, `<button class="btn secondary" data-action="close-modal">Cancel</button><button class="btn accent" data-action="complete-modal" data-message="Password reset instructions requested">Send instructions</button>`);
+}
+
+function showLogoutConfirmation() {
+  showModal("Log out of EnterpriseMind?", `
+    <div class="notice warning">${icon("logout")}<span>Your current refresh session will be revoked. Unsaved form changes will be lost.</span></div>
+    <p style="margin:16px 0 0">You can sign in again using your organization credentials.</p>
+  `, `<button class="btn secondary" data-action="close-modal">Stay signed in</button><button class="btn danger" data-action="confirm-logout">${icon("logout")} Log out</button>`);
+}
+
+const detailPanels = {
+  "document-preview": ["Document preview", `<div class="notice">${icon("info")}<span>The document preview is already visible in the main workspace.</span></div>`],
+  "document-metadata": ["Document metadata", `<div class="grid cols-2">${["Document ID|DOC-184","Version|4.2","MIME type|application/pdf","Pages|12","Owner|Ajith Murugesan","Collection|Company policies","Created|1 December 2026","Retention|7 years"].map((item) => { const [label, value] = item.split("|"); return `<div class="card pad"><div class="eyebrow">${label}</div><strong>${value}</strong></div>`; }).join("")}</div>`],
+  "document-chunks": ["Indexed chunks", `<div class="toolbar"><div class="search-field">${icon("search")}<input placeholder="Search 84 indexed chunks" /></div></div><ul class="list">${listRow("database","Chunk 018 • Page 4","Delayed deliveries • 612 tokens",`<span class="chip lime">0.96 relevance</span>`)}${listRow("database","Chunk 027 • Page 6","International orders • 548 tokens",`<span class="chip lime">0.91 relevance</span>`)}${listRow("database","Chunk 042 • Page 9","Refund processing • 590 tokens",`<span class="chip cyan">Indexed</span>`)}</ul>`],
+  "document-history": ["Processing history", `<div class="timeline"><div class="timeline-item done"><span class="timeline-dot"></span><h3>Version 4.2 indexed</h3><p>Today, 09:42 • 84 chunks • 18.4s</p></div><div class="timeline-item done"><span class="timeline-dot"></span><h3>Reprocessing requested</h3><p>Today, 09:41 • Ajith Murugesan</p></div><div class="timeline-item done"><span class="timeline-dot"></span><h3>Version 4.1 replaced</h3><p>1 December 2026 • Retained for audit</p></div></div>`],
+  "document-access": ["Document access", `<div class="settings-list"><div class="setting-row"><div><h3>All employees</h3><p>Can search, preview, and cite this document</p></div>${status("Allowed")}</div><div class="setting-row"><div><h3>Support Agent</h3><p>Can use this document through policy-search tools</p></div>${status("Allowed")}</div><div class="setting-row"><div><h3>Document managers</h3><p>Can replace, reprocess, or delete this document</p></div>${status("Manage","info")}</div></div>`],
+  "execution-timeline": ["Execution timeline", `<div class="notice">${icon("info")}<span>The execution timeline is already visible in the main workspace.</span></div>`],
+  "execution-state": ["Current workflow state", `<pre style="overflow:auto;padding:16px;border-radius:10px;background:var(--ink-950);color:#cfe0ee;font-size:11px">{
+  "execution_id": "RUN-2841",
+  "status": "RUNNING",
+  "current_node": "analysis_agent",
+  "completed_nodes": 4,
+  "tool_calls": 2,
+  "approval_status": null,
+  "checkpoint_version": 4
+}</pre>`],
+  "execution-logs": ["Execution logs", `<ul class="list">${listRow("check","09:54:18.420 • knowledge.complete","3 passages retained • 620 ms",status("Info","info"))}${listRow("tools","09:54:17.798 • tool.complete","get_order_status • 382 ms",status("Info","info"))}${listRow("brain","09:54:17.402 • supervisor.route","complaint_investigation",status("Info","info"))}</ul>`],
+  "report-view": ["Report view", `<div class="notice">${icon("info")}<span>The formatted report is already visible in the main workspace.</span></div>`],
+  "report-evidence": ["Report evidence", `<ul class="list">${listRow("tools","Order ORD-1024","Verified business data • Retrieved 09:51",status("Verified"))}${listRow("knowledge","Refund & Returns Policy","Section 4 • Pages 4 and 6",status("Cited","info"))}${listRow("documents","Operations Approval Matrix","Section 2 • Refund thresholds",status("Cited","info"))}</ul>`],
+  "report-trace": ["Contributing agent trace", `<div class="workflow-map"><div class="workflow-node done"><strong>Operations</strong><small>Order verified</small></div><div class="workflow-node done"><strong>Knowledge</strong><small>Policy found</small></div><div class="workflow-node done"><strong>Analysis</strong><small>Compared</small></div><div class="workflow-node done"><strong>Report</strong><small>Validated</small></div></div>`],
+  "report-versions": ["Report versions", `<ul class="list">${listRow("reports","Version 1","Current • Generated today at 09:58",status("Current","success"))}${listRow("audit","Source workflow","RUN-2841 • Immutable execution record",`<a class="btn ghost sm" href="${href("/agents/run-2841")}" data-action="route-command">Open trace</a>`)}</ul>`],
+};
+
+function showDetailPanel(button) {
+  button.parentElement?.querySelectorAll(".tab, .segmented button").forEach((item) => item.classList.remove("active"));
+  button.classList.add("active");
+  const [title, body] = detailPanels[button.dataset.panel] || [button.textContent.trim(), `<div class="notice">${icon("info")}<span>This prototype panel is ready for product data.</span></div>`];
+  if (!button.dataset.panel.endsWith("-preview") && !button.dataset.panel.endsWith("-timeline") && !button.dataset.panel.endsWith("-view")) {
+    showModal(title, body, `<button class="btn primary" data-action="close-modal">Done</button>`);
+  }
+}
+
+function showContextModal(message) {
+  const content = {
+    "Conversation actions opened": ["Conversation actions", `<div class="settings-list"><div class="setting-row"><div><h3>Rename conversation</h3><p>Update the title shown in your history.</p></div><button class="btn secondary sm" data-action="complete-modal" data-message="Conversation renamed">${icon("edit")} Rename</button></div><div class="setting-row"><div><h3>Archive conversation</h3><p>Move it out of the active conversation list.</p></div><button class="btn secondary sm" data-action="complete-modal" data-message="Conversation archived">Archive</button></div><div class="setting-row"><div><h3>Delete conversation</h3><p>Deletion follows the configured retention policy.</p></div><button class="btn danger sm" data-action="complete-modal" data-message="Conversation deletion scheduled">${icon("trash")} Delete</button></div></div>`],
+    "Attachment picker opened": ["Attach enterprise context", `<div class="upload-zone" style="min-height:180px"><div><div class="upload-icon">${icon("paperclip")}</div><h3>Select an authorized document</h3><p class="muted">Attach an existing source or upload a new document.</p><div class="inline-actions" style="justify-content:center"><button class="btn secondary" data-action="complete-modal" data-message="Document attached">Browse knowledge</button><a class="btn accent" href="${href("/documents/upload")}" data-action="route-command">Upload new</a></div></div></div>`],
+    "Document actions opened": ["Document actions", `<div class="settings-list"><div class="setting-row"><div><h3>Replace document</h3><p>Index a new version while retaining audit history.</p></div><button class="btn secondary sm" data-action="complete-modal" data-message="Replacement flow started">Replace</button></div><div class="setting-row"><div><h3>Reprocess</h3><p>Re-run extraction, chunking, and embeddings.</p></div><button class="btn secondary sm" data-action="complete-modal" data-message="Document reprocessing started">Reprocess</button></div><div class="setting-row"><div><h3>Delete document</h3><p>Remove the file, chunks, vectors, and previews.</p></div><button class="btn danger sm" data-action="complete-modal" data-message="Document deletion scheduled">${icon("trash")} Delete</button></div></div>`],
+    "Cancellation confirmation opened": ["Cancel workflow?", `<div class="notice danger">${icon("warning")}<span>Cancellation prevents new nodes from starting. Completed tool calls and audit history are retained.</span></div><p style="margin-top:16px">Execution <strong>RUN-2841</strong> is currently in the Analysis Agent node.</p>`],
+    "Draft editor opened": ["Suggest an edit", `<div class="field"><label>Updated email body</label><textarea style="min-height:240px">Hello Priya,\n\nThank you for your patience while we investigated your delayed order.</textarea></div><div class="notice">${icon("guard")}<span>Changes are revalidated for unsupported claims before approval.</span></div>`],
+    "Profile photo picker opened": ["Update profile photo", `<div class="upload-zone" style="min-height:180px"><div><div class="profile-avatar" style="margin:0 auto 12px">AM</div><p class="muted">PNG or JPEG • Maximum 5 MB</p><button class="btn secondary" data-action="complete-modal" data-message="Profile photo updated">Choose image</button></div></div>`],
+    "Password form opened": ["Change password", `<div class="field"><label>Current password</label><input type="password" /></div><div class="field"><label>New password</label><input type="password" /></div><div class="field"><label>Confirm new password</label><input type="password" /></div><div class="notice warning">${icon("info")}<span>Changing your password revokes other active refresh sessions.</span></div>`],
+    "Session manager opened": ["Active sessions", `<ul class="list">${listRow("profile","Chrome on macOS","Current session • Chennai, India",status("Current"))}${listRow("profile","Safari on iPhone","Last active 2 hours ago",`<button class="btn danger sm" data-action="complete-modal" data-message="Session revoked">Revoke</button>`)}</ul>`],
+    "User actions opened": ["User actions", `<div class="settings-list"><div class="setting-row"><div><h3>Edit role</h3><p>Update effective access and invalidate permission caches.</p></div><button class="btn secondary sm" data-action="complete-modal" data-message="User role updated">Edit</button></div><div class="setting-row"><div><h3>Deactivate account</h3><p>Revoke sessions and prevent new sign-ins.</p></div><button class="btn danger sm" data-action="complete-modal" data-message="User deactivated">Deactivate</button></div></div>`],
+    "Version comparison opened": ["Compare prompt versions", `<div class="grid cols-2"><div class="card pad"><div class="eyebrow">Version 11</div><pre style="white-space:pre-wrap;font-size:10px">Use the supplied context to answer the question.</pre></div><div class="card pad"><div class="eyebrow">Version 12</div><pre style="white-space:pre-wrap;font-size:10px">Use only authorized evidence. Every claim requires an evidence ID.</pre></div></div>`],
+    "Model allowlist editor opened": ["Add allowed model", `<div class="field"><label>Groq model identifier</label><input value="llama-3.1-8b-instant" /></div><div class="field"><label>Approved purpose</label><select><option>Routing and classification</option><option>Complex reasoning</option><option>Structured generation</option></select></div>`],
+  };
+  const fallback = message.endsWith("settings opened")
+    ? ["Configure tool", `<div class="form-row"><div class="field"><label>Timeout</label><input value="10 seconds" /></div><div class="field"><label>Maximum calls per workflow</label><input value="4" /></div></div><div class="field"><label>Approval policy</label><select><option>Based on side-effect risk</option><option>Always require approval</option></select></div>`]
+    : message.endsWith("role editor opened")
+      ? ["Edit role", `<div class="field"><label>Role name</label><input value="${message.replace(" role editor opened", "")}" /></div><div class="field"><label>Description</label><textarea>Role permissions for EnterpriseMind capabilities.</textarea></div>`]
+      : [message.replace(" opened", ""), `<div class="notice">${icon("info")}<span>This interaction is represented as a product-ready dialog in the static prototype.</span></div>`];
+  const [title, body] = content[message] || fallback;
+  const destructive = message === "Cancellation confirmation opened";
+  showModal(title, body, `<button class="btn secondary" data-action="close-modal">Cancel</button><button class="btn ${destructive ? "danger" : "primary"}" data-action="complete-modal" data-message="${destructive ? "Workflow cancelled" : "Changes saved"}">${destructive ? "Cancel workflow" : "Save"}</button>`);
+}
+
 document.addEventListener("click", (event) => {
   const target = event.target.closest("[data-action]");
   if (!target) return;
@@ -1232,7 +1305,9 @@ document.addEventListener("click", (event) => {
   } else if (action === "route-command") {
     document.querySelector(".modal-layer")?.remove();
   } else if (action === "toast") {
-    showToast(target.dataset.message || "Action completed");
+    const message = target.dataset.message || "Action completed";
+    if (message.includes("opened") || message.includes("confirmation")) showContextModal(message);
+    else showToast(message);
   } else if (action === "switch") {
     target.classList.toggle("on");
     showToast("Setting updated");
@@ -1243,6 +1318,18 @@ document.addEventListener("click", (event) => {
     showStartWorkflow();
   } else if (action === "open-user") {
     showAddUser();
+  } else if (action === "open-role") {
+    showContextModal("New role editor opened");
+  } else if (action === "forgot-password") {
+    showForgotPassword();
+  } else if (action === "logout") {
+    showLogoutConfirmation();
+  } else if (action === "confirm-logout") {
+    target.closest(".modal-layer")?.remove();
+    window.location.hash = "/login";
+    showToast("Logged out securely", "The current session has been revoked");
+  } else if (action === "detail-tab") {
+    showDetailPanel(target);
   } else if (action === "save-user") {
     target.closest(".modal-layer")?.remove();
     showToast("Invitation sent", "The user will receive secure activation instructions");
@@ -1265,6 +1352,10 @@ document.addEventListener("click", (event) => {
   } else if (action === "reject-approval") {
     showToast("Draft rejected", "Workflow ended without external action");
     window.setTimeout(() => { window.location.hash = "/approvals/history"; }, 900);
+  } else if (action === "complete-modal") {
+    const message = target.dataset.message || "Changes saved";
+    target.closest(".modal-layer")?.remove();
+    showToast(message);
   }
 });
 
