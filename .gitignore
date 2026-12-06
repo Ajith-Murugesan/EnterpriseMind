@@ -238,6 +238,11 @@ lerna-debug.log*
 .next/
 out/
 .nuxt/
+frontend/dist/
+frontend/coverage/
+
+# Operating system files
+.DS_Store
 .cache/
 .parcel-cache/
 .turbo/

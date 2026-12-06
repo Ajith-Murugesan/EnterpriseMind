@@ -1,0 +1,77 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-enterprisemind}
+      POSTGRES_USER: ${POSTGRES_USER:-enterprisemind}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-enterprisemind}
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-enterprisemind} -d ${POSTGRES_DB:-enterprisemind}",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:8-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+
+  backend:
+    build:
+      context: ./backend
+    environment:
+      ENTERPRISEMIND_ENVIRONMENT: development
+      ENTERPRISEMIND_LOG_LEVEL: INFO
+      ENTERPRISEMIND_CORS_ORIGINS: '["http://localhost:5173"]'
+      ENTERPRISEMIND_DATABASE_URL: postgresql+asyncpg://enterprisemind:enterprisemind@postgres:5432/enterprisemind
+      ENTERPRISEMIND_REDIS_URL: redis://redis:6379/0
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health/live')",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build:
+      context: ./frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      VITE_API_PROXY_TARGET: http://backend:8000
+    ports:
+      - "5173:5173"
+
+volumes:
+  postgres-data:
+  redis-data:
+
