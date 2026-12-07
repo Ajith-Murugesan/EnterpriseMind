@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.config import get_settings
+from app.core.context import current_request_id, current_trace_id
 from app.core.errors import AppError
 from app.db.models import Conversation, Message, ModelTrace, Role, User
 from app.llm.types import (
@@ -288,6 +289,9 @@ async def stream_assistant_response(
         provider, effective = await resolve_active_execution(session, completion_request)
         trace = ModelTrace(
             user_id=user_id,
+            trace_id=current_trace_id(),
+            request_id=current_request_id(),
+            workflow_id=None,
             provider=effective.provider,
             model=effective.model,
             prompt_name=prompt.name,

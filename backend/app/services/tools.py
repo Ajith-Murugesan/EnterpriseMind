@@ -10,7 +10,9 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
+from app.core.context import current_trace_id
 from app.core.errors import AppError
+from app.core.metrics import TOOL_CALLS
 from app.core.permissions import PermissionCode
 from app.db.models import Conversation, ToolExecution, User
 from app.schemas.guardrails import GuardrailAction
@@ -79,6 +81,7 @@ async def invoke_tool(
             )
 
     execution = ToolExecution(
+        trace_id=current_trace_id(),
         workflow_id=workflow_id,
         conversation_id=conversation_id,
         caller_user_id=user.id,
@@ -437,6 +440,7 @@ async def _finish_execution(
         execution.approval_required = approval_required
     if status != ToolExecutionStatus.AWAITING_APPROVAL:
         execution.completed_at = datetime.now(UTC)
+        TOOL_CALLS.labels(tool=execution.tool_name, status=status).inc()
     execution.duration_ms = duration_ms
     await session.commit()
     await session.refresh(execution)
@@ -460,6 +464,7 @@ def _execution_response(
 ) -> ToolExecutionResponse:
     return ToolExecutionResponse(
         id=execution.id,
+        trace_id=execution.trace_id,
         workflow_id=execution.workflow_id,
         conversation_id=execution.conversation_id,
         caller_user_id=execution.caller_user_id,

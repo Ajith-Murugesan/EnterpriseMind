@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
+from app.core.context import current_request_id, current_trace_id
 from app.db.models import ModelTrace
 from app.llm.structured import complete_structured
 from app.llm.types import ChatMessage, CompletionRequest, MessageRole, ProviderError
@@ -51,6 +52,9 @@ async def judge_answer_with_model(
     provider, effective = await resolve_active_execution(session, request)
     trace = ModelTrace(
         user_id=user_id,
+        trace_id=current_trace_id(),
+        request_id=current_request_id(),
+        workflow_id=None,
         provider=effective.provider,
         model=effective.model,
         prompt_name="rag-evaluator",

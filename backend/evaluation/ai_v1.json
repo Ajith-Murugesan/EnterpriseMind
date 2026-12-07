@@ -1,0 +1,38 @@
+{
+  "version": "ai-v1",
+  "baseline": {
+    "agent_accuracy": 1.0,
+    "llm_schema_validity": 1.0,
+    "llm_p95_latency_ms": 100
+  },
+  "agent_cases": [
+    {
+      "id": "agent-order-lookup",
+      "input": "Check the current status for order ORD-1024.",
+      "expected_intent": "order_lookup",
+      "expected_route": ["operations", "final"]
+    },
+    {
+      "id": "agent-controlled-research",
+      "input": "Research the current enterprise AI market and prepare a report.",
+      "expected_intent": "controlled_research",
+      "expected_route": ["research", "analysis", "report", "final"]
+    },
+    {
+      "id": "agent-analysis-report",
+      "input": "Prepare a bounded analysis report for the operational request.",
+      "expected_intent": "analysis_report",
+      "expected_route": ["analysis", "report", "final"]
+    }
+  ],
+  "llm_cases": [
+    {
+      "id": "llm-basic-relevance",
+      "input": "Summarize the approved enterprise policy."
+    },
+    {
+      "id": "llm-structured-readiness",
+      "input": "Return a concise operational status."
+    }
+  ]
+}

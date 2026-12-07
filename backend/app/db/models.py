@@ -159,6 +159,9 @@ class ModelTrace(Base):
         String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     user_id: Mapped[str | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL"))
+    trace_id: Mapped[str | None] = mapped_column(String(64), index=True)
+    request_id: Mapped[str | None] = mapped_column(String(128), index=True)
+    workflow_id: Mapped[str | None] = mapped_column(String(36), index=True)
     provider: Mapped[str] = mapped_column(String(30))
     model: Mapped[str] = mapped_column(String(120))
     prompt_name: Mapped[str | None] = mapped_column(String(100))
@@ -294,6 +297,7 @@ class ToolExecution(Base):
 
     id: Mapped[str] = mapped_column(
         String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    trace_id: Mapped[str | None] = mapped_column(String(64), index=True)
     workflow_id: Mapped[str | None] = mapped_column(String(36), index=True)
     conversation_id: Mapped[str | None] = mapped_column(
         ForeignKey("conversations.id", ondelete="SET NULL"),
@@ -394,6 +398,7 @@ class AgentExecution(Base):
     id: Mapped[str] = mapped_column(
         String(36), primary_key=True, default=lambda: str(uuid.uuid4())
     )
+    trace_id: Mapped[str | None] = mapped_column(String(64), index=True)
     display_id: Mapped[str] = mapped_column(String(20), unique=True, index=True)
     requester_user_id: Mapped[str | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL"), index=True

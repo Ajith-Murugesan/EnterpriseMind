@@ -4,7 +4,9 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
+from app.core.context import current_request_id, current_trace_id
 from app.core.errors import AppError
+from app.core.metrics import MODEL_CALLS
 from app.db.models import ModelConfiguration, ModelTrace
 from app.llm.factory import create_provider, resolve_model_settings
 from app.llm.types import (
@@ -31,6 +33,11 @@ def finish_model_trace(
         0,
         (completed_at - trace.created_at).total_seconds() * 1000,
     )
+    MODEL_CALLS.labels(
+        provider=trace.provider,
+        model=trace.model,
+        status=status,
+    ).inc()
 
 
 async def get_active_model_configuration(session: AsyncSession) -> ModelConfiguration:
@@ -115,6 +122,9 @@ async def execute_completion(
     provider, effective = await resolve_active_execution(session, request)
     trace = ModelTrace(
         user_id=user_id,
+        trace_id=current_trace_id(),
+        request_id=current_request_id(),
+        workflow_id=None,
         provider=effective.provider,
         model=effective.model,
         prompt_name=prompt_name,

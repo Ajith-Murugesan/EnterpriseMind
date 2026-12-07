@@ -73,6 +73,11 @@ const AnalyticsPage = lazy(() =>
     default: module.AnalyticsPage,
   })),
 )
+const ObservabilityPage = lazy(() =>
+  import('../features/observability/ObservabilityPage').then((module) => ({
+    default: module.ObservabilityPage,
+  })),
+)
 
 export function LazyRoute({ children }: PropsWithChildren) {
   return (
@@ -140,4 +145,8 @@ export function LazyReportDetailPage() {
 
 export function LazyAnalyticsPage() {
   return <AnalyticsPage />
+}
+
+export function LazyObservabilityPage() {
+  return <ObservabilityPage />
 }

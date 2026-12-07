@@ -11,7 +11,9 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import selectinload
 
 from app.core.config import get_settings
+from app.core.context import current_trace_id, observability_context
 from app.core.errors import AppError
+from app.core.metrics import WORKFLOW_RUNS
 from app.core.permissions import PermissionCode
 from app.db.models import AgentCheckpoint, AgentExecution, Conversation, ToolExecution, User
 from app.schemas.agents import (
@@ -113,6 +115,7 @@ async def create_agent_execution(
     )
     execution = AgentExecution(
         id=execution_id,
+        trace_id=current_trace_id(),
         display_id=f"RUN-{uuid.uuid4().hex[:8].upper()}",
         requester_user_id=user.id,
         conversation_id=payload.conversation_id,
@@ -175,10 +178,11 @@ async def run_agent_execution(
         graph = _build_graph(session=session, execution=execution, user=user)
         settings = get_settings()
         try:
-            async with asyncio.timeout(settings.agent_workflow_timeout_seconds):
-                result = await graph.ainvoke(
-                    {"workflow": state.model_dump(mode="json"), "next_node": "supervisor"},
-                    {"recursion_limit": settings.agent_max_nodes_per_workflow + 4},
+            with observability_context(trace_id=execution.trace_id):
+                result = await _invoke_graph_with_timeout(
+                    graph,
+                    state=state,
+                    settings=settings,
                 )
             completed_state = AgentWorkflowState.model_validate(result["workflow"])
             execution = await session.get(AgentExecution, execution_id)
@@ -197,6 +201,10 @@ async def run_agent_execution(
             execution.updated_at = datetime.now(UTC)
             execution.completed_at = execution.updated_at
             await session.commit()
+            WORKFLOW_RUNS.labels(
+                workflow_type=execution.workflow_type,
+                status=AgentExecutionStatus.COMPLETED,
+            ).inc()
         except WorkflowCancelled:
             await session.rollback()
             execution = await session.get(AgentExecution, execution_id)
@@ -573,6 +581,19 @@ def _build_graph(
     return builder.compile()
 
 
+async def _invoke_graph_with_timeout(
+    graph,
+    *,
+    state: AgentWorkflowState,
+    settings,
+) -> dict[str, Any]:
+    async with asyncio.timeout(settings.agent_workflow_timeout_seconds):
+        return await graph.ainvoke(
+            {"workflow": state.model_dump(mode="json"), "next_node": "supervisor"},
+            {"recursion_limit": settings.agent_max_nodes_per_workflow + 4},
+        )
+
+
 def classify_workflow(request: str, *, workflow_type: str = "auto") -> AgentPlan:
     normalized = request.casefold()
     has_order = ORDER_ID_PATTERN.search(request) is not None
@@ -919,13 +940,18 @@ async def _finish_cancelled(
     execution: AgentExecution,
 ) -> None:
     status = AgentExecutionStatus(execution.status)
-    if status not in TERMINAL_AGENT_STATUSES:
-        _transition(execution, AgentExecutionStatus.CANCELLED)
+    if status in TERMINAL_AGENT_STATUSES:
+        return
+    _transition(execution, AgentExecutionStatus.CANCELLED)
     execution.cancel_requested = True
     execution.current_node = execution.current_node or "cancelled"
     execution.updated_at = datetime.now(UTC)
     execution.completed_at = execution.updated_at
     await session.commit()
+    WORKFLOW_RUNS.labels(
+        workflow_type=execution.workflow_type,
+        status=AgentExecutionStatus.CANCELLED,
+    ).inc()
 
 
 async def _fail_execution(
@@ -953,13 +979,18 @@ async def _finish_with_error(
     detail: str,
 ) -> None:
     current = AgentExecutionStatus(execution.status)
-    if current not in TERMINAL_AGENT_STATUSES:
-        _transition(execution, status)
+    if current in TERMINAL_AGENT_STATUSES:
+        return
+    _transition(execution, status)
     execution.error_code = code
     execution.error_detail = detail
     execution.updated_at = datetime.now(UTC)
     execution.completed_at = execution.updated_at
     await session.commit()
+    WORKFLOW_RUNS.labels(
+        workflow_type=execution.workflow_type,
+        status=status,
+    ).inc()
 
 
 def _can_monitor_all(user: User) -> bool:
@@ -984,6 +1015,7 @@ def _summary(execution: AgentExecution) -> AgentExecutionSummary:
         duration_ms = (end - execution.started_at).total_seconds() * 1000
     return AgentExecutionSummary(
         id=execution.id,
+        trace_id=execution.trace_id,
         display_id=execution.display_id,
         workflow_type=execution.workflow_type,
         request=execution.request_text,
@@ -1000,6 +1032,7 @@ def _summary(execution: AgentExecution) -> AgentExecutionSummary:
 def _response(execution: AgentExecution) -> AgentExecutionResponse:
     return AgentExecutionResponse(
         id=execution.id,
+        trace_id=execution.trace_id,
         display_id=execution.display_id,
         requester_user_id=execution.requester_user_id,
         conversation_id=execution.conversation_id,

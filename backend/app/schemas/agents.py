@@ -89,6 +89,7 @@ class AgentCheckpointResponse(BaseModel):
 
 class AgentExecutionResponse(BaseModel):
     id: str
+    trace_id: str | None
     display_id: str
     requester_user_id: str | None
     conversation_id: str | None
@@ -115,6 +116,7 @@ class AgentExecutionResponse(BaseModel):
 
 class AgentExecutionSummary(BaseModel):
     id: str
+    trace_id: str | None
     display_id: str
     workflow_type: str
     request: str

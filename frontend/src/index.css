@@ -4589,3 +4589,55 @@ h1 {
   }
 }
 
+/* Observability */
+.observability-page { display: grid; gap: 24px; }
+.observability-status-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.observability-status-card,
+.observability-panel,
+.observability-error { border: 1px solid var(--border); background: var(--surface); border-radius: 16px; }
+.observability-status-card { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 18px; }
+.observability-status-card strong { display: block; text-transform: capitalize; }
+.observability-status-card p { margin: 4px 0 0; color: var(--text-muted); font-size: .82rem; }
+.health-dot { width: 10px; height: 10px; border-radius: 50%; background: #30c98b; box-shadow: 0 0 0 5px rgba(48, 201, 139, .12); }
+.health-dot.degraded { background: #f3a83b; box-shadow: 0 0 0 5px rgba(243, 168, 59, .12); }
+.status-pill { display: inline-flex; width: fit-content; padding: 5px 9px; border-radius: 999px; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; background: rgba(48, 201, 139, .12); color: #17865c; }
+.status-pill.degraded, .status-pill.warning { background: rgba(243, 168, 59, .14); color: #a9680d; }
+.status-pill.failed, .status-pill.critical { background: rgba(235, 87, 87, .12); color: #bf3d3d; }
+.observability-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.observability-panel { padding: 20px; min-width: 0; }
+.panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+.panel-heading span { color: var(--text-muted); font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; }
+.panel-heading h2 { margin: 3px 0 0; font-size: 1.08rem; }
+.panel-heading svg { width: 22px; color: var(--primary); }
+.observability-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.observability-metrics article { padding: 14px; background: var(--surface-subtle); border-radius: 12px; }
+.observability-metrics span, .observability-metrics small { display: block; color: var(--text-muted); font-size: .76rem; }
+.observability-metrics strong { display: block; margin: 8px 0; font-size: 1.2rem; }
+.observability-metrics small.warning, .observability-metrics small.critical { color: #bf3d3d; }
+.alert-stack { display: grid; gap: 10px; }
+.operations-alert { border-left: 3px solid #f3a83b; padding: 12px 14px; background: var(--surface-subtle); border-radius: 8px; }
+.operations-alert.critical { border-color: #eb5757; }
+.operations-alert p { margin: 5px 0; color: var(--text-muted); font-size: .82rem; }
+.operations-alert a { color: var(--primary); font-size: .8rem; font-weight: 700; }
+.healthy-empty { min-height: 84px; display: flex; align-items: center; justify-content: center; gap: 9px; color: var(--text-muted); }
+.healthy-empty svg { width: 19px; color: #30c98b; }
+.trace-table-wrap { overflow-x: auto; }
+.trace-table { width: 100%; border-collapse: collapse; min-width: 720px; }
+.trace-table th, .trace-table td { padding: 12px 10px; text-align: left; border-bottom: 1px solid var(--border); font-size: .82rem; }
+.trace-table th { color: var(--text-muted); font-weight: 600; }
+.trace-table code { color: var(--primary); }
+.evaluation-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.evaluation-grid article { display: flex; gap: 10px; padding: 14px; background: var(--surface-subtle); border-radius: 12px; }
+.evaluation-grid svg { width: 18px; color: #30c98b; }
+.evaluation-grid p { margin: 4px 0 0; color: var(--text-muted); font-size: .8rem; }
+.observability-error { display: flex; gap: 12px; padding: 16px; color: #bf3d3d; }
+.observability-error svg { width: 20px; }
+.observability-error p { margin: 4px 0 0; color: var(--text-muted); }
+@media (max-width: 960px) {
+  .observability-status-grid, .observability-layout { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .observability-metrics, .evaluation-grid { grid-template-columns: 1fr; }
+  .observability-status-card { grid-template-columns: auto 1fr; }
+  .observability-status-card .status-pill { grid-column: 2; }
+}

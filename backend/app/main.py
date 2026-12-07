@@ -9,6 +9,8 @@ from app.core.config import get_settings
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import configure_logging
 from app.core.middleware import RequestContextMiddleware
+from app.core.telemetry import configure_telemetry
+from app.db.session import engine
 from app.tools.registry import get_tool_registry
 
 
@@ -39,6 +41,7 @@ def create_app() -> FastAPI:
     application.add_middleware(RequestContextMiddleware)
     register_exception_handlers(application)
     application.include_router(api_router)
+    configure_telemetry(application, engine)
     return application
 
 

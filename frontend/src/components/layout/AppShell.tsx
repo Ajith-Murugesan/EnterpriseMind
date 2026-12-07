@@ -40,7 +40,7 @@ const navigation: Array<{ label: string; items: NavigationItem[] }> = [
       { label: 'Users & roles', path: '/admin/users', icon: 'users' },
       { label: 'AI configuration', path: '/admin/llm', icon: 'brain' },
       { label: 'Tools & safety', path: '/admin/guardrails', icon: 'shield' },
-      { label: 'System', path: '/admin/system', icon: 'settings' },
+      { label: 'System', path: '/admin/observability', icon: 'activity' },
     ],
   },
 ]

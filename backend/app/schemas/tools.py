@@ -29,6 +29,7 @@ class ToolExecutionResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: str
+    trace_id: str | None
     workflow_id: str | None
     conversation_id: str | None
     caller_user_id: str | None

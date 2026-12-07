@@ -18,6 +18,7 @@ import {
   LazyDocumentsPage,
   LazyDocumentUploadPage,
   LazyLlmAdminPage,
+  LazyObservabilityPage,
   LazyKnowledgePage,
   LazyRoute,
   LazyReportDetailPage,
@@ -184,6 +185,16 @@ export const router = createBrowserRouter([
               <PermissionRoute permission="admin:manage">
                 <LazyRoute>
                   <LazyLlmAdminPage />
+                </LazyRoute>
+              </PermissionRoute>
+            ),
+          },
+          {
+            path: 'admin/observability',
+            element: (
+              <PermissionRoute permission="admin:manage">
+                <LazyRoute>
+                  <LazyObservabilityPage />
                 </LazyRoute>
               </PermissionRoute>
             ),

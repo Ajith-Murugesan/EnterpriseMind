@@ -16,6 +16,14 @@ class Settings(BaseSettings):
     environment: str = "development"
     docs_enabled: bool = True
     log_level: str = "INFO"
+    observability_service_name: str = "enterprisemind-api"
+    observability_sample_rate: float = Field(default=1.0, ge=0, le=1)
+    langfuse_otel_endpoint: str | None = None
+    langfuse_public_key: str | None = None
+    langfuse_secret_key: SecretStr | None = None
+    alert_provider_error_rate: float = Field(default=0.1, ge=0, le=1)
+    alert_workflow_failure_rate: float = Field(default=0.1, ge=0, le=1)
+    alert_p95_latency_ms: float = Field(default=5000, gt=0)
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])
     database_url: str = (
         "postgresql+asyncpg://enterprisemind:enterprisemind@localhost:5432/enterprisemind"

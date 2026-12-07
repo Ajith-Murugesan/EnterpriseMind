@@ -11,6 +11,7 @@ from app.api.v1 import (
     health,
     llm,
     memory,
+    observability,
     reports,
     search,
     tools,
@@ -30,3 +31,8 @@ router.include_router(guardrails.router, prefix="/guardrails", tags=["Guardrails
 router.include_router(memory.router, prefix="/memory", tags=["Memory"])
 router.include_router(analytics.router, prefix="/analytics", tags=["Analytics"])
 router.include_router(reports.router, prefix="/reports", tags=["Reports"])
+router.include_router(
+    observability.router,
+    prefix="/observability",
+    tags=["Observability and evaluation"],
+)
