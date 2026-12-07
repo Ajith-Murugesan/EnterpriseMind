@@ -1,19 +1,116 @@
-import asyncio
-import json
 from collections.abc import AsyncIterator
 from typing import Any
 
-import httpx
+from groq import (
+    APIConnectionError,
+    APIStatusError,
+    APITimeoutError,
+    AuthenticationError,
+    RateLimitError,
+)
+from langchain_core.messages import (
+    AIMessage,
+    BaseMessage,
+    HumanMessage,
+    SystemMessage,
+    ToolMessage,
+)
+from langchain_groq import ChatGroq
 
 from app.llm.types import (
     CompletionRequest,
     CompletionResponse,
     EffectiveModelSettings,
+    MessageRole,
     ProviderError,
     StreamEvent,
     StreamEventType,
     TokenUsage,
 )
+
+
+def _langchain_messages(request: CompletionRequest) -> list[BaseMessage]:
+    messages: list[BaseMessage] = []
+    for message in request.messages:
+        if message.role == MessageRole.SYSTEM:
+            messages.append(SystemMessage(content=message.content))
+        elif message.role == MessageRole.ASSISTANT:
+            messages.append(AIMessage(content=message.content))
+        elif message.role == MessageRole.TOOL:
+            messages.append(
+                ToolMessage(
+                    content=message.content,
+                    tool_call_id=message.tool_call_id,
+                )
+            )
+        else:
+            messages.append(HumanMessage(content=message.content))
+    return messages
+
+
+def _text_content(content: str | list[str | dict[str, Any]]) -> str:
+    if isinstance(content, str):
+        return content
+    parts: list[str] = []
+    for block in content:
+        if isinstance(block, str):
+            parts.append(block)
+        elif isinstance(block.get("text"), str):
+            parts.append(block["text"])
+    return "".join(parts)
+
+
+def _token_usage(message: AIMessage) -> TokenUsage:
+    usage = message.usage_metadata or {}
+    return TokenUsage(
+        prompt_tokens=int(usage.get("input_tokens", 0)),
+        completion_tokens=int(usage.get("output_tokens", 0)),
+        total_tokens=int(usage.get("total_tokens", 0)),
+    )
+
+
+def _provider_request_id(message: AIMessage) -> str | None:
+    groq_metadata = message.response_metadata.get("x_groq")
+    if isinstance(groq_metadata, dict) and isinstance(groq_metadata.get("id"), str):
+        return groq_metadata["id"]
+    return None
+
+
+def _provider_error(error: Exception) -> ProviderError:
+    if isinstance(error, AuthenticationError):
+        return ProviderError(
+            code="provider_authentication_failed",
+            detail="The language model provider rejected its backend credentials.",
+            retryable=False,
+            status_code=502,
+        )
+    if isinstance(error, RateLimitError):
+        return ProviderError(
+            code="provider_rate_limited",
+            detail="The language model provider rate limit was reached.",
+            retryable=True,
+            status_code=503,
+        )
+    if isinstance(error, (APITimeoutError, APIConnectionError)):
+        return ProviderError(
+            code="provider_unavailable",
+            detail="The language model provider could not be reached.",
+            retryable=True,
+            status_code=503,
+        )
+    if isinstance(error, APIStatusError):
+        retryable = error.status_code in {408, 409, 429} or error.status_code >= 500
+        return ProviderError(
+            code="provider_unavailable" if retryable else "provider_request_rejected",
+            detail=(
+                "The language model provider is temporarily unavailable."
+                if retryable
+                else "The language model provider rejected the request."
+            ),
+            retryable=retryable,
+            status_code=503 if retryable else 502,
+        )
+    raise TypeError("Unsupported Groq provider error.") from error
 
 
 class GroqProvider:
@@ -23,32 +120,21 @@ class GroqProvider:
         self._api_key = api_key
         self._base_url = base_url.rstrip("/")
 
-    def _payload(
+    def _model(
         self,
-        request: CompletionRequest,
         settings: EffectiveModelSettings,
         *,
-        stream: bool,
-    ) -> dict[str, Any]:
-        payload: dict[str, Any] = {
-            "model": settings.model,
-            "messages": [message.model_dump() for message in request.messages],
-            "temperature": settings.temperature,
-            "max_tokens": settings.max_tokens,
-            "stream": stream,
-        }
-        if request.response_format is not None:
-            payload["response_format"] = request.response_format
-        if stream:
-            payload["stream_options"] = {"include_usage": True}
-        return payload
-
-    def _client(self, settings: EffectiveModelSettings) -> httpx.AsyncClient:
-        timeout = httpx.Timeout(settings.timeout_seconds, connect=min(10, settings.timeout_seconds))
-        return httpx.AsyncClient(
+        streaming: bool,
+    ) -> ChatGroq:
+        return ChatGroq(
+            api_key=self._api_key,
             base_url=self._base_url,
-            headers={"Authorization": f"Bearer {self._api_key}"},
-            timeout=timeout,
+            model=settings.model,
+            temperature=settings.temperature,
+            max_tokens=settings.max_tokens,
+            timeout=settings.timeout_seconds,
+            max_retries=settings.max_retries,
+            streaming=streaming,
         )
 
     async def complete(
@@ -56,113 +142,74 @@ class GroqProvider:
         request: CompletionRequest,
         settings: EffectiveModelSettings,
     ) -> CompletionResponse:
-        for attempt in range(settings.max_retries + 1):
-            try:
-                async with self._client(settings) as client:
-                    response = await client.post(
-                        "/chat/completions",
-                        json=self._payload(request, settings, stream=False),
-                    )
-                self._raise_for_status(response)
-                body = response.json()
-                choice = body["choices"][0]
-                usage = body.get("usage", {})
-                return CompletionResponse(
-                    content=choice["message"]["content"] or "",
-                    model=body.get("model", settings.model),
-                    finish_reason=choice.get("finish_reason"),
-                    usage=TokenUsage(
-                        prompt_tokens=usage.get("prompt_tokens", 0),
-                        completion_tokens=usage.get("completion_tokens", 0),
-                        total_tokens=usage.get("total_tokens", 0),
-                    ),
-                    provider_request_id=response.headers.get("x-request-id"),
-                )
-            except ProviderError as error:
-                if not error.retryable or attempt >= settings.max_retries:
-                    raise
-            except (httpx.TimeoutException, httpx.NetworkError) as error:
-                if attempt >= settings.max_retries:
-                    raise ProviderError(
-                        code="provider_unavailable",
-                        detail="The language model provider could not be reached.",
-                        retryable=True,
-                        status_code=503,
-                    ) from error
-            await asyncio.sleep(min(0.25 * (2**attempt), 2))
-        raise AssertionError("Provider retry loop exited unexpectedly.")
+        model = self._model(settings, streaming=False)
+        runnable = (
+            model.bind(response_format=request.response_format)
+            if request.response_format is not None
+            else model
+        )
+        try:
+            message = await runnable.ainvoke(_langchain_messages(request))
+        except (
+            AuthenticationError,
+            RateLimitError,
+            APITimeoutError,
+            APIConnectionError,
+            APIStatusError,
+        ) as error:
+            raise _provider_error(error) from error
+        if not isinstance(message, AIMessage):
+            raise ProviderError(
+                code="provider_invalid_response",
+                detail="The language model provider returned an invalid response.",
+                retryable=False,
+            )
+        finish_reason = message.response_metadata.get("finish_reason")
+        return CompletionResponse(
+            content=_text_content(message.content),
+            model=str(message.response_metadata.get("model_name") or settings.model),
+            finish_reason=finish_reason if isinstance(finish_reason, str) else None,
+            usage=_token_usage(message),
+            provider_request_id=_provider_request_id(message),
+        )
 
     async def stream(
         self,
         request: CompletionRequest,
         settings: EffectiveModelSettings,
     ) -> AsyncIterator[StreamEvent]:
+        model = self._model(settings, streaming=True)
+        runnable = (
+            model.bind(response_format=request.response_format)
+            if request.response_format is not None
+            else model
+        )
+        finish_reason: str | None = None
+        usage: TokenUsage | None = None
         try:
-            async with (
-                self._client(settings) as client,
-                client.stream(
-                    "POST",
-                    "/chat/completions",
-                    json=self._payload(request, settings, stream=True),
-                ) as response,
-            ):
-                self._raise_for_status(response)
-                async for line in response.aiter_lines():
-                    if not line.startswith("data: "):
-                        continue
-                    data = line[6:]
-                    if data == "[DONE]":
-                        break
-                    event = json.loads(data)
-                    choice = event.get("choices", [{}])[0]
-                    content = choice.get("delta", {}).get("content")
-                    if content:
-                        yield StreamEvent(type=StreamEventType.TOKEN, content=content)
-                    if choice.get("finish_reason"):
-                        usage = event.get("usage") or {}
-                        yield StreamEvent(
-                            type=StreamEventType.COMPLETED,
-                            finish_reason=choice["finish_reason"],
-                            usage=TokenUsage(
-                                prompt_tokens=usage.get("prompt_tokens", 0),
-                                completion_tokens=usage.get("completion_tokens", 0),
-                                total_tokens=usage.get("total_tokens", 0),
-                            ),
-                        )
-        except (httpx.TimeoutException, httpx.NetworkError) as error:
-            raise ProviderError(
-                code="provider_stream_failed",
-                detail="The language model stream was interrupted.",
-                retryable=True,
-                status_code=503,
-            ) from error
-        except (json.JSONDecodeError, KeyError, IndexError, TypeError) as error:
-            raise ProviderError(
-                code="provider_invalid_response",
-                detail="The language model provider returned an invalid stream event.",
-                retryable=False,
-            ) from error
-
-    @staticmethod
-    def _raise_for_status(response: httpx.Response) -> None:
-        if response.is_success:
-            return
-        retryable = response.status_code in {408, 409, 429} or response.status_code >= 500
-        if response.status_code in {401, 403}:
-            code = "provider_authentication_failed"
-            detail = "The language model provider rejected its backend credentials."
-        elif response.status_code == 429:
-            code = "provider_rate_limited"
-            detail = "The language model provider rate limit was reached."
-        elif retryable:
-            code = "provider_unavailable"
-            detail = "The language model provider is temporarily unavailable."
-        else:
-            code = "provider_request_rejected"
-            detail = "The language model provider rejected the request."
-        raise ProviderError(
-            code=code,
-            detail=detail,
-            retryable=retryable,
-            status_code=503 if retryable else 502,
+            async for chunk in runnable.astream(_langchain_messages(request)):
+                content = _text_content(chunk.content)
+                if content:
+                    yield StreamEvent(type=StreamEventType.TOKEN, content=content)
+                chunk_finish_reason = chunk.response_metadata.get("finish_reason")
+                if isinstance(chunk_finish_reason, str):
+                    finish_reason = chunk_finish_reason
+                if chunk.usage_metadata is not None:
+                    usage = TokenUsage(
+                        prompt_tokens=int(chunk.usage_metadata.get("input_tokens", 0)),
+                        completion_tokens=int(chunk.usage_metadata.get("output_tokens", 0)),
+                        total_tokens=int(chunk.usage_metadata.get("total_tokens", 0)),
+                    )
+        except (
+            AuthenticationError,
+            RateLimitError,
+            APITimeoutError,
+            APIConnectionError,
+            APIStatusError,
+        ) as error:
+            raise _provider_error(error) from error
+        yield StreamEvent(
+            type=StreamEventType.COMPLETED,
+            finish_reason=finish_reason,
+            usage=usage,
         )

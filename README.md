@@ -13,8 +13,9 @@ The project foundation includes:
   probes.
 - Identity persistence, Argon2id password hashing, access tokens, rotating HttpOnly refresh
   sessions, logout revocation, and server-enforced permission dependencies.
-- Provider-neutral LLM contracts with deterministic local and Groq adapters, model allowlisting,
-  immutable versioned prompts, structured-output validation, and model execution traces.
+- Provider-neutral LLM contracts with a deterministic local adapter and official LangChain
+  `ChatGroq` integration, model allowlisting, immutable versioned LangChain prompts,
+  structured-output validation, and model execution traces.
 - Persistent owner-scoped conversations with ordered messages, token-aware context summaries,
   idempotent SSE streaming, cancellation, retry, archive, restore, and retention-aware deletion.
 - Governed PDF, DOCX, TXT, and Markdown ingestion with content-based validation, isolated
@@ -49,6 +50,16 @@ The project foundation includes:
 - Frontend and backend test scaffolding.
 
 Feature modules are being implemented in the dependency order defined by the product backlog.
+
+The application-owned LLM provider contract keeps model integration replaceable. Configure
+`ENTERPRISEMIND_LLM_PROVIDER=groq`, an approved Groq model in the allowlist/default settings, and
+`ENTERPRISEMIND_GROQ_API_KEY` to use GroqCloud through `langchain-groq`; the default `fake`
+provider remains deterministic and network-free for local development and automated tests.
+Enterprise retrieval remains application-owned so document and collection authorization is
+enforced before authorized pgvector results are composed into LangChain prompt templates.
+For local embedding inference, set `ENTERPRISEMIND_EMBEDDING_PROVIDER=sentence-transformers` and
+select a 384-dimensional model such as `sentence-transformers/all-MiniLM-L6-v2`. Documents
+embedded under a previous provider or model must be reprocessed before they appear in searches.
 
 Uploaded document binaries are stored under `.data/documents` by default. This location is
 ignored by Git and can be changed with `ENTERPRISEMIND_DOCUMENT_STORAGE_ROOT`. The deterministic

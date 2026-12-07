@@ -1,8 +1,8 @@
 import logging
-import string
 from datetime import UTC, datetime
 from typing import Any
 
+from langchain_core.prompts import PromptTemplate
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -14,11 +14,12 @@ logger = logging.getLogger(__name__)
 
 
 def template_variables(template: str) -> set[str]:
-    variables: set[str] = set()
     try:
-        for _, field_name, _, _ in string.Formatter().parse(template):
-            if field_name:
-                variables.add(field_name)
+        prompt = PromptTemplate.from_template(
+            template,
+            template_format="f-string",
+            validate_template=True,
+        )
     except ValueError as error:
         raise AppError(
             status_code=422,
@@ -26,7 +27,7 @@ def template_variables(template: str) -> set[str]:
             title="Prompt template is invalid",
             detail="The prompt template contains invalid braces or placeholders.",
         ) from error
-    return variables
+    return set(prompt.input_variables)
 
 
 async def create_prompt_version(
@@ -135,7 +136,12 @@ def render_prompt(prompt: PromptVersion, variables: dict[str, Any]) -> str:
         )
     safe_values = {key: str(variables[key]) for key in required}
     try:
-        return prompt.template.format_map(safe_values)
+        template = PromptTemplate.from_template(
+            prompt.template,
+            template_format="f-string",
+            validate_template=True,
+        )
+        return template.format(**safe_values)
     except (KeyError, ValueError) as error:
         raise AppError(
             status_code=422,

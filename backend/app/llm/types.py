@@ -2,7 +2,7 @@ from collections.abc import AsyncIterator
 from enum import StrEnum
 from typing import Any, Protocol
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class MessageRole(StrEnum):
@@ -15,6 +15,13 @@ class MessageRole(StrEnum):
 class ChatMessage(BaseModel):
     role: MessageRole
     content: str
+    tool_call_id: str | None = None
+
+    @model_validator(mode="after")
+    def validate_tool_call_id(self) -> "ChatMessage":
+        if self.role == MessageRole.TOOL and not self.tool_call_id:
+            raise ValueError("tool_call_id is required for tool messages")
+        return self
 
 
 class CompletionRequest(BaseModel):
