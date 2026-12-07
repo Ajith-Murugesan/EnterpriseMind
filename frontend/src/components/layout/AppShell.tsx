@@ -25,6 +25,7 @@ const navigation: Array<{ label: string; items: NavigationItem[] }> = [
   {
     label: 'Operations',
     items: [
+      { label: 'Business tools', path: '/tools', icon: 'tools' },
       { label: 'Agent runs', path: '/agents', icon: 'agents' },
       { label: 'Approvals', path: '/approvals', icon: 'approvals', badge: '3' },
       { label: 'Reports', path: '/reports', icon: 'reports' },
@@ -56,7 +57,7 @@ export function AppShell() {
     ? 'Knowledge'
     : location.pathname.startsWith('/admin')
       ? 'Administration'
-      : ['/agents', '/approvals', '/reports', '/analytics'].some((path) =>
+      : ['/tools', '/agents', '/approvals', '/reports', '/analytics'].some((path) =>
           location.pathname.startsWith(path),
         )
         ? 'Operations'

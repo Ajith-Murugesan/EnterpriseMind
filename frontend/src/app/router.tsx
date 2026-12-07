@@ -15,6 +15,7 @@ import {
   LazyLlmAdminPage,
   LazyKnowledgePage,
   LazyRoute,
+  LazyToolsPage,
 } from './LazyRoutes'
 
 export const router = createBrowserRouter([
@@ -79,6 +80,16 @@ export const router = createBrowserRouter([
               <PermissionRoute permission="document:read">
                 <LazyRoute>
                   <LazyDocumentDetailPage />
+                </LazyRoute>
+              </PermissionRoute>
+            ),
+          },
+          {
+            path: 'tools',
+            element: (
+              <PermissionRoute permission="tool:execute">
+                <LazyRoute>
+                  <LazyToolsPage />
                 </LazyRoute>
               </PermissionRoute>
             ),

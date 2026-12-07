@@ -279,6 +279,113 @@ class MessageCitation(Base):
     message: Mapped[Message] = relationship(back_populates="citation_records")
 
 
+class ToolExecution(Base):
+    __tablename__ = "tool_executions"
+    __table_args__ = (
+        UniqueConstraint(
+            "caller_user_id",
+            "tool_name",
+            "idempotency_key",
+            name="uq_tool_executions_caller_tool_idempotency",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    workflow_id: Mapped[str | None] = mapped_column(String(36), index=True)
+    conversation_id: Mapped[str | None] = mapped_column(
+        ForeignKey("conversations.id", ondelete="SET NULL"),
+        index=True,
+    )
+    caller_user_id: Mapped[str | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"),
+        index=True,
+    )
+    tool_name: Mapped[str] = mapped_column(String(100), index=True)
+    tool_version: Mapped[str] = mapped_column(String(30))
+    side_effect: Mapped[str] = mapped_column(String(20))
+    status: Mapped[str] = mapped_column(String(30), index=True)
+    sanitized_arguments: Mapped[dict[str, object]] = mapped_column(JSON)
+    sanitized_result: Mapped[dict[str, object] | None] = mapped_column(JSON)
+    error_code: Mapped[str | None] = mapped_column(String(100))
+    error_detail: Mapped[str | None] = mapped_column(String(500))
+    idempotency_key: Mapped[str | None] = mapped_column(String(100))
+    approval_required: Mapped[bool] = mapped_column(Boolean, default=False)
+    approved_by_user_id: Mapped[str | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    duration_ms: Mapped[float | None] = mapped_column(Float)
+
+
+class SupportTicket(Base):
+    __tablename__ = "support_tickets"
+    __table_args__ = (
+        UniqueConstraint(
+            "created_by_user_id",
+            "idempotency_key",
+            name="uq_support_tickets_creator_idempotency",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    ticket_number: Mapped[str] = mapped_column(String(30), unique=True, index=True)
+    issue: Mapped[str] = mapped_column(Text)
+    priority: Mapped[str] = mapped_column(String(20), index=True)
+    customer_id: Mapped[str] = mapped_column(String(30), index=True)
+    status: Mapped[str] = mapped_column(String(30), index=True)
+    created_by_user_id: Mapped[str | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    idempotency_key: Mapped[str] = mapped_column(String(100))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class EmailDraft(Base):
+    __tablename__ = "email_drafts"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    customer_id: Mapped[str] = mapped_column(String(30), index=True)
+    recipient_reference: Mapped[str] = mapped_column(String(100))
+    subject: Mapped[str] = mapped_column(String(200))
+    status: Mapped[str] = mapped_column(String(40), index=True)
+    created_by_user_id: Mapped[str | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    revisions: Mapped[list["EmailDraftRevision"]] = relationship(
+        back_populates="draft",
+        cascade="all, delete-orphan",
+        order_by="EmailDraftRevision.revision",
+    )
+
+
+class EmailDraftRevision(Base):
+    __tablename__ = "email_draft_revisions"
+    __table_args__ = (
+        UniqueConstraint(
+            "draft_id",
+            "revision",
+            name="uq_email_draft_revisions_draft_revision",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    draft_id: Mapped[str] = mapped_column(
+        ForeignKey("email_drafts.id", ondelete="CASCADE"),
+        index=True,
+    )
+    revision: Mapped[int] = mapped_column(Integer)
+    body: Mapped[str] = mapped_column(Text)
+    grounding_references: Mapped[list[str]] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    draft: Mapped[EmailDraft] = relationship(back_populates="revisions")
+
+
 class ConversationSummary(Base):
     __tablename__ = "conversation_summaries"
     __table_args__ = (

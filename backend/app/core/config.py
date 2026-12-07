@@ -65,6 +65,9 @@ class Settings(BaseSettings):
     rag_min_evidence_score: float = Field(default=0.2, ge=0, le=1)
     rag_context_tokens: int = Field(default=2400, ge=256, le=16000)
     rag_max_evidence_characters: int = Field(default=6000, ge=500, le=50000)
+    tool_default_timeout_seconds: float = Field(default=10, gt=0, le=120)
+    tool_max_calls_per_workflow: int = Field(default=8, ge=1, le=100)
+    tool_max_recursion_depth: int = Field(default=2, ge=0, le=10)
 
     @model_validator(mode="after")
     def validate_document_configuration(self) -> "Settings":

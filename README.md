@@ -26,6 +26,9 @@ The project foundation includes:
 - Grounded RAG orchestration with bounded untrusted-evidence context, structured answers,
   explicit insufficiency outcomes, validated citations, persisted message evidence, current-access
   source resolution, and a wireframe-aligned grounded chat experience.
+- A startup-validated business-tool registry with schema-validated invocation, authorization,
+  bounded execution, approval pauses, idempotent writes, redacted audit history, controlled
+  order/customer simulations, support tickets, grounded policy search, and immutable email drafts.
 - PostgreSQL with pgvector and Redis services through Docker Compose.
 - Frontend and backend test scaffolding.
 
@@ -55,6 +58,14 @@ python -m app.evaluation.rag evaluation/rag_v1.json predictions.json \
 Standard CI uses deterministic metrics and does not call a live provider. The optional
 `app.evaluation.judge.judge_answer_with_model` interface records model-judge executions as normal
 model traces when deeper evaluation is explicitly requested.
+
+Authorized users can inspect and invoke enabled business tools through `GET /api/v1/tools` and
+`POST /api/v1/tools/{tool_name}/execute`. Every known-tool attempt is retained in
+`GET /api/v1/tools/executions/history`, including validation failures, policy blocks, timeouts,
+cancellations, approval pauses, and successful results. High-priority or policy-matched tickets
+pause until a different user with approval permission resumes the execution. Email drafts are
+created only from facts found in a completed tool result and can be marked ready for manual
+delivery, but the platform does not send them.
 
 ## Local development
 
