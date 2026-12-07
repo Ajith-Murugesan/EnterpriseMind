@@ -19,6 +19,7 @@ import {
   LazyDocumentUploadPage,
   LazyLlmAdminPage,
   LazyObservabilityPage,
+  LazyProfilePage,
   LazyKnowledgePage,
   LazyRoute,
   LazyReportDetailPage,
@@ -45,6 +46,14 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <Navigate to="/dashboard" replace /> },
           { path: 'dashboard', element: <DashboardPage /> },
+          {
+            path: 'profile',
+            element: (
+              <LazyRoute>
+                <LazyProfilePage />
+              </LazyRoute>
+            ),
+          },
           {
             path: 'chat/:conversationId?',
             element: (

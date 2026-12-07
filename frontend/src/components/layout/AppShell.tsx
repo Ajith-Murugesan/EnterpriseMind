@@ -66,9 +66,13 @@ export function AppShell() {
     refetchInterval: canReviewApprovals ? 10000 : false,
   })
   const currentLabel =
-    navigation.flatMap((group) => group.items).find((item) => location.pathname.startsWith(item.path))
-      ?.label ?? 'Workspace'
-  const currentSection = location.pathname.startsWith('/documents') ||
+    location.pathname.startsWith('/profile')
+      ? 'Profile & security'
+      : navigation.flatMap((group) => group.items).find((item) => location.pathname.startsWith(item.path))
+        ?.label ?? 'Workspace'
+  const currentSection = location.pathname.startsWith('/profile')
+    ? 'Account'
+    : location.pathname.startsWith('/documents') ||
     location.pathname.startsWith('/knowledge')
     ? 'Knowledge'
     : location.pathname.startsWith('/admin')
@@ -113,7 +117,7 @@ export function AppShell() {
           ))}
         </nav>
         <div className="sidebar-user">
-          <NavLink to="/dashboard" className="user-identity">
+          <NavLink to="/profile" className="user-identity">
             <span className="avatar">{initials}</span>
             <span>
               <strong>{user?.full_name}</strong>
