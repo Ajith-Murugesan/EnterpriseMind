@@ -67,7 +67,7 @@ export interface AgentExecutionList {
 
 export interface StartAgentExecution {
   request: string
-  workflow_type: 'auto' | 'complaint_investigation' | 'order_lookup'
+  workflow_type: 'auto' | 'complaint_investigation' | 'order_lookup' | 'support_ticket'
   priority: 'normal' | 'high'
 }
 

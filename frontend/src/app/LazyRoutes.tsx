@@ -43,6 +43,16 @@ const AgentDetailPage = lazy(() =>
     default: module.AgentDetailPage,
   })),
 )
+const ApprovalsPage = lazy(() =>
+  import('../features/approvals/ApprovalsPage').then((module) => ({
+    default: module.ApprovalsPage,
+  })),
+)
+const ApprovalDetailPage = lazy(() =>
+  import('../features/approvals/ApprovalDetailPage').then((module) => ({
+    default: module.ApprovalDetailPage,
+  })),
+)
 
 export function LazyRoute({ children }: PropsWithChildren) {
   return (
@@ -86,4 +96,12 @@ export function LazyAgentsPage() {
 
 export function LazyAgentDetailPage() {
   return <AgentDetailPage />
+}
+
+export function LazyApprovalsPage({ history = false }: { history?: boolean }) {
+  return <ApprovalsPage history={history} />
+}
+
+export function LazyApprovalDetailPage() {
+  return <ApprovalDetailPage />
 }

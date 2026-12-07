@@ -1,11 +1,13 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, Query
+from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app.api.dependencies import DatabaseSession, require_permission
 from app.core.config import get_settings
 from app.core.permissions import PermissionCode
-from app.db.models import User
+from app.db.models import ToolExecution, User
+from app.schemas.approvals import ApprovalDecisionRequest
 from app.schemas.tools import (
     ToolDefinitionResponse,
     ToolExecutionListResponse,
@@ -16,7 +18,6 @@ from app.services.tools import (
     _execution_response,
     invoke_tool,
     list_tool_executions,
-    resume_tool_execution,
 )
 from app.tools.registry import get_tool_registry
 
@@ -82,15 +83,45 @@ async def execute_tool(
 )
 async def resume_execution(
     execution_id: str,
+    background_tasks: BackgroundTasks,
     session: DatabaseSession,
     reviewer: ApprovalReviewer,
 ) -> ToolExecutionResponse:
-    return await resume_tool_execution(
-        session,
-        registry=get_tool_registry(),
-        execution_id=execution_id,
-        reviewer=reviewer,
+    from app.services.agents import (
+        prepare_agent_approval_resume,
+        run_agent_execution,
     )
+    from app.services.approvals import (
+        decide_approval,
+        pending_approval_for_tool,
+    )
+
+    approval = await pending_approval_for_tool(
+        session,
+        execution_id=execution_id,
+    )
+    result = await decide_approval(
+        session,
+        approval_id=approval.id,
+        reviewer=reviewer,
+        decision=ApprovalDecisionRequest(expected_version=approval.version),
+        approve=True,
+    )
+    if result.workflow_action == "resume" and result.approval.workflow_id is not None:
+        await prepare_agent_approval_resume(
+            session,
+            execution_id=result.approval.workflow_id,
+        )
+        factory = async_sessionmaker(session.bind, expire_on_commit=False)
+        background_tasks.add_task(
+            run_agent_execution,
+            factory,
+            result.approval.workflow_id,
+        )
+    execution = await session.get(ToolExecution, execution_id)
+    if execution is None:
+        raise RuntimeError("The approved tool execution was not found.")
+    return _execution_response(execution, result=execution.sanitized_result)
 
 
 @router.get("/executions/history", response_model=ToolExecutionListResponse)

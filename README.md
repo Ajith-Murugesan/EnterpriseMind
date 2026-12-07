@@ -32,6 +32,9 @@ The project foundation includes:
 - Durable LangGraph workflows with policy-validated supervisor routing, authorized knowledge,
   operations, controlled-research, analysis, and report specialists, versioned checkpoints,
   bounded retries and timeouts, idempotent cancellation/resume, and complaint investigations.
+- Immutable human approvals with exact-action payload hashes, expiry, separation of duties,
+  optimistic decision versions, write-once audit events, linked tool receipts, and checkpoint-safe
+  workflow resume or termination.
 - PostgreSQL with pgvector and Redis services through Docker Compose.
 - Frontend and backend test scaffolding.
 
@@ -75,6 +78,11 @@ Authorized users can start and monitor bounded workflows through
 checkpoint timeline, cancel active work, and resume failed or timed-out runs without repeating
 completed side effects. Managers and administrators can monitor all executions; other users see
 only their own workflows.
+
+Policy-matched actions create approval requests exposed through `GET /api/v1/approvals`.
+Authorized reviewers can inspect the sanitized exact action and immutable event history, then use
+`POST /api/v1/approvals/{approval_id}/approve` or `/reject` with the current decision version.
+Approvals cannot be self-decided, reused after expiry, or applied when the action payload changes.
 
 ## Local development
 

@@ -452,6 +452,75 @@ class AgentCheckpoint(Base):
     execution: Mapped[AgentExecution] = relationship(back_populates="checkpoints")
 
 
+class ApprovalRequest(Base):
+    __tablename__ = "approval_requests"
+    __table_args__ = (
+        UniqueConstraint(
+            "tool_execution_id",
+            name="uq_approval_requests_tool_execution",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4())
+    )
+    display_id: Mapped[str] = mapped_column(String(20), unique=True, index=True)
+    workflow_id: Mapped[str | None] = mapped_column(
+        ForeignKey("agent_executions.id", ondelete="SET NULL"), index=True
+    )
+    tool_execution_id: Mapped[str | None] = mapped_column(
+        ForeignKey("tool_executions.id", ondelete="SET NULL"), index=True
+    )
+    action_type: Mapped[str] = mapped_column(String(80), index=True)
+    action_description: Mapped[str] = mapped_column(String(255))
+    payload_hash: Mapped[str] = mapped_column(String(64))
+    sanitized_payload: Mapped[dict[str, object]] = mapped_column(JSON)
+    requester_user_id: Mapped[str | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), index=True
+    )
+    requester_name: Mapped[str] = mapped_column(String(120))
+    risk_level: Mapped[str] = mapped_column(String(20), index=True)
+    requires_separation: Mapped[bool] = mapped_column(Boolean, default=True)
+    status: Mapped[str] = mapped_column(String(30), index=True)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    decision_by_user_id: Mapped[str | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    decision_by_name: Mapped[str | None] = mapped_column(String(120))
+    decision_comment: Mapped[str | None] = mapped_column(String(1000))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    executed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    failure_code: Mapped[str | None] = mapped_column(String(100))
+    failure_detail: Mapped[str | None] = mapped_column(String(500))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    events: Mapped[list["ApprovalEvent"]] = relationship(
+        back_populates="approval",
+        cascade="all, delete-orphan",
+        order_by="ApprovalEvent.created_at",
+    )
+
+
+class ApprovalEvent(Base):
+    __tablename__ = "approval_events"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4())
+    )
+    approval_id: Mapped[str] = mapped_column(
+        ForeignKey("approval_requests.id", ondelete="CASCADE"), index=True
+    )
+    event_type: Mapped[str] = mapped_column(String(30), index=True)
+    actor_user_id: Mapped[str | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    actor_name: Mapped[str] = mapped_column(String(120))
+    detail: Mapped[dict[str, object]] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    approval: Mapped[ApprovalRequest] = relationship(back_populates="events")
+
+
 class ConversationSummary(Base):
     __tablename__ = "conversation_summaries"
     __table_args__ = (

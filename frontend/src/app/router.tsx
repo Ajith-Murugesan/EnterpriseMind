@@ -10,6 +10,8 @@ import { ModulePlaceholderPage } from '../features/shared/ModulePlaceholderPage'
 import {
   LazyAgentDetailPage,
   LazyAgentsPage,
+  LazyApprovalDetailPage,
+  LazyApprovalsPage,
   LazyChatPage,
   LazyDocumentDetailPage,
   LazyDocumentsPage,
@@ -119,10 +121,31 @@ export const router = createBrowserRouter([
           {
             path: 'approvals',
             element: (
-              <ModulePlaceholderPage
-                title="Approvals"
-                description="Review sensitive AI-prepared actions before execution."
-              />
+              <PermissionRoute permission="approval:review">
+                <LazyRoute>
+                  <LazyApprovalsPage />
+                </LazyRoute>
+              </PermissionRoute>
+            ),
+          },
+          {
+            path: 'approvals/history',
+            element: (
+              <PermissionRoute permission="approval:review">
+                <LazyRoute>
+                  <LazyApprovalsPage history />
+                </LazyRoute>
+              </PermissionRoute>
+            ),
+          },
+          {
+            path: 'approvals/:approvalId',
+            element: (
+              <PermissionRoute permission="approval:review">
+                <LazyRoute>
+                  <LazyApprovalDetailPage />
+                </LazyRoute>
+              </PermissionRoute>
             ),
           },
           {

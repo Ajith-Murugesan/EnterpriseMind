@@ -115,12 +115,22 @@ async def invoke_tool(
 
     arguments = definition.input_model.model_validate(raw_arguments)
     if _requires_approval(definition, arguments):
-        return await _finish_execution(
+        response = await _finish_execution(
             session,
             execution=execution,
             status=ToolExecutionStatus.AWAITING_APPROVAL,
             approval_required=True,
         )
+        from app.services.approvals import create_approval_request
+
+        await create_approval_request(
+            session,
+            execution=execution,
+            definition=definition,
+            requester=user,
+            raw_arguments=raw_arguments,
+        )
+        return response
 
     return await _run_handler(
         session,

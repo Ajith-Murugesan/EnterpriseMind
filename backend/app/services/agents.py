@@ -13,7 +13,7 @@ from sqlalchemy.orm import selectinload
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.permissions import PermissionCode
-from app.db.models import AgentCheckpoint, AgentExecution, Conversation, User
+from app.db.models import AgentCheckpoint, AgentExecution, Conversation, ToolExecution, User
 from app.schemas.agents import (
     TERMINAL_AGENT_STATUSES,
     AgentCheckpointResponse,
@@ -29,9 +29,11 @@ from app.schemas.rag import RagOutcome, RagQueryRequest
 from app.services.rag import execute_grounded_query
 from app.services.tools import invoke_tool, redact_payload
 from app.tools.registry import get_tool_registry
+from app.tools.types import ToolExecutionStatus
 
 logger = logging.getLogger(__name__)
 ORDER_ID_PATTERN = re.compile(r"\bORD-[0-9]{4}\b", re.IGNORECASE)
+CUSTOMER_ID_PATTERN = re.compile(r"\bCUS-[0-9]{4}\b", re.IGNORECASE)
 SPECIALIST_NODES = {"operations", "knowledge", "research", "analysis", "report", "final"}
 TRANSITIONS: dict[AgentExecutionStatus, set[AgentExecutionStatus]] = {
     AgentExecutionStatus.STARTING: {
@@ -47,6 +49,7 @@ TRANSITIONS: dict[AgentExecutionStatus, set[AgentExecutionStatus]] = {
         AgentExecutionStatus.TIMED_OUT,
     },
     AgentExecutionStatus.WAITING_APPROVAL: {
+        AgentExecutionStatus.STARTING,
         AgentExecutionStatus.RUNNING,
         AgentExecutionStatus.CANCELLED,
         AgentExecutionStatus.FAILED,
@@ -75,6 +78,10 @@ class GraphState(TypedDict):
 
 
 class WorkflowCancelled(Exception):
+    pass
+
+
+class WorkflowApprovalRequired(Exception):
     pass
 
 
@@ -198,6 +205,8 @@ async def run_agent_execution(
             execution = await session.get(AgentExecution, execution_id)
             if execution is not None:
                 await _finish_cancelled(session, execution)
+        except WorkflowApprovalRequired:
+            return
         except TimeoutError:
             await session.rollback()
             execution = await session.get(AgentExecution, execution_id)
@@ -257,9 +266,12 @@ def _build_graph(
         workflow = AgentWorkflowState.model_validate(state["workflow"])
         await _ensure_active(session, execution.id)
         order_match = ORDER_ID_PATTERN.search(workflow.request)
-        output: dict[str, object]
+        output: dict[str, object] = {}
         if order_match is None:
-            output = {"status": "missing", "detail": "No order identifier was provided."}
+            output["order"] = {
+                "status": "missing",
+                "detail": "No order identifier was provided.",
+            }
         else:
             result = await invoke_tool(
                 session,
@@ -276,10 +288,86 @@ def _build_graph(
                 recursion_depth=0,
             )
             workflow.tool_calls += 1
-            output = result.model_dump(mode="json")
+            order_output = result.model_dump(mode="json")
+            output["order"] = order_output
             workflow.tool_results.append(
-                {"tool": "get_order_status", "execution_id": result.id, **output}
+                {
+                    "tool": "get_order_status",
+                    "execution_id": result.id,
+                    **order_output,
+                }
             )
+        if "ticket" in workflow.request.casefold():
+            customer_match = CUSTOMER_ID_PATTERN.search(workflow.request)
+            if customer_match is None:
+                output["ticket"] = {
+                    "status": "missing",
+                    "detail": "No customer identifier was provided.",
+                }
+            else:
+                priority = (
+                    "HIGH"
+                    if execution.priority == "high"
+                    or any(
+                        term in workflow.request.casefold()
+                        for term in ("high priority", "urgent")
+                    )
+                    else "NORMAL"
+                )
+                ticket_result = await invoke_tool(
+                    session,
+                    registry=get_tool_registry(),
+                    tool_name="create_support_ticket",
+                    raw_arguments={
+                        "issue": workflow.request,
+                        "priority": priority,
+                        "customer_id": customer_match.group(0).upper(),
+                    },
+                    user=user,
+                    idempotency_key=f"{execution.id}:support-ticket",
+                    workflow_id=execution.id,
+                    conversation_id=execution.conversation_id,
+                    remaining_tool_calls=(
+                        get_settings().tool_max_calls_per_workflow
+                        - workflow.tool_calls
+                    ),
+                    recursion_depth=0,
+                )
+                workflow.tool_calls += 1
+                ticket_output = ticket_result.model_dump(mode="json")
+                output["ticket"] = ticket_output
+                workflow.tool_results.append(
+                    {
+                        "tool": "create_support_ticket",
+                        "execution_id": ticket_result.id,
+                        **ticket_output,
+                    }
+                )
+                if ticket_result.status == ToolExecutionStatus.AWAITING_APPROVAL:
+                    workflow.outputs["operations"] = output
+                    workflow.approval = {
+                        "tool_execution_id": ticket_result.id,
+                        "status": "pending",
+                    }
+                    workflow.status = AgentExecutionStatus.WAITING_APPROVAL
+                    workflow.cursor += 1
+                    await _checkpoint(
+                        session,
+                        execution_id=execution.id,
+                        node="operations",
+                        workflow=workflow,
+                        output=output,
+                        status="waiting_approval",
+                    )
+                    pending_execution = await session.get(AgentExecution, execution.id)
+                    assert pending_execution is not None
+                    _transition(
+                        pending_execution,
+                        AgentExecutionStatus.WAITING_APPROVAL,
+                    )
+                    pending_execution.updated_at = datetime.now(UTC)
+                    await session.commit()
+                    raise WorkflowApprovalRequired
         workflow.outputs["operations"] = output
         return await _complete_node(session, execution.id, workflow, "operations", output)
 
@@ -395,6 +483,14 @@ def _build_graph(
         knowledge_output = workflow.outputs.get("knowledge")
         if isinstance(report_output, dict):
             workflow.final_response = str(report_output["recommendation"])
+        elif workflow.intent == "support_ticket" and isinstance(operations_output, dict):
+            ticket = operations_output.get("ticket")
+            ticket_result = ticket.get("result") if isinstance(ticket, dict) else None
+            workflow.final_response = (
+                f"Support ticket created: {ticket_result}"
+                if ticket_result is not None
+                else "The support ticket could not be created."
+            )
         elif isinstance(operations_output, dict):
             result = operations_output.get("result")
             workflow.final_response = (
@@ -439,6 +535,15 @@ def _build_graph(
 def classify_workflow(request: str, *, workflow_type: str = "auto") -> AgentPlan:
     normalized = request.casefold()
     has_order = ORDER_ID_PATTERN.search(request) is not None
+    if workflow_type == "support_ticket" or "ticket" in normalized:
+        return AgentPlan(
+            intent="support_ticket",
+            complexity="multi_step",
+            route=["operations", "final"],
+            required_tools=["get_order_status", "create_support_ticket"],
+            approval_risk="possible",
+            reason="The request requires verified order context and a controlled ticket action.",
+        )
     complaint = workflow_type == "complaint_investigation" or any(
         term in normalized for term in ("complaint", "refund", "resolution")
     )
@@ -644,6 +749,13 @@ async def cancel_agent_execution(
     if status in TERMINAL_AGENT_STATUSES:
         return _response(execution)
     execution.cancel_requested = True
+    from app.services.approvals import cancel_workflow_approvals
+
+    await cancel_workflow_approvals(
+        session,
+        workflow_id=execution.id,
+        actor=user,
+    )
     if status == AgentExecutionStatus.STARTING:
         await _finish_cancelled(session, execution)
     else:
@@ -683,6 +795,66 @@ async def prepare_agent_resume(
     execution.error_code = None
     execution.error_detail = None
     execution.completed_at = None
+    execution.updated_at = datetime.now(UTC)
+    await session.commit()
+    await session.refresh(execution)
+    return execution
+
+
+async def prepare_agent_approval_resume(
+    session: AsyncSession,
+    *,
+    execution_id: str,
+) -> AgentExecution:
+    execution = await session.get(AgentExecution, execution_id)
+    if execution is None or execution.status != AgentExecutionStatus.WAITING_APPROVAL:
+        raise AppError(
+            status_code=409,
+            code="workflow_approval_resume_invalid",
+            title="Workflow cannot resume",
+            detail="The workflow is not waiting for this approval.",
+        )
+    _transition(execution, AgentExecutionStatus.STARTING)
+    state = dict(execution.state)
+    state["status"] = AgentExecutionStatus.STARTING
+    approval = dict(state.get("approval") or {})
+    approval["status"] = "executed"
+    state["approval"] = approval
+    tool_execution_id = approval.get("tool_execution_id")
+    tool_execution = (
+        await session.get(ToolExecution, tool_execution_id)
+        if isinstance(tool_execution_id, str)
+        else None
+    )
+    if tool_execution is not None:
+        receipt = {
+            "status": tool_execution.status,
+            "result": tool_execution.sanitized_result,
+            "error_code": tool_execution.error_code,
+            "error_detail": tool_execution.error_detail,
+            "completed_at": (
+                tool_execution.completed_at.isoformat()
+                if tool_execution.completed_at is not None
+                else None
+            ),
+            "duration_ms": tool_execution.duration_ms,
+        }
+        tool_results = [
+            {**item, **receipt}
+            if item.get("execution_id") == tool_execution.id
+            else item
+            for item in state.get("tool_results", [])
+        ]
+        state["tool_results"] = tool_results
+        outputs = dict(state.get("outputs") or {})
+        operations = dict(outputs.get("operations") or {})
+        operations["ticket"] = {
+            **dict(operations.get("ticket") or {}),
+            **receipt,
+        }
+        outputs["operations"] = operations
+        state["outputs"] = outputs
+    execution.state = state
     execution.updated_at = datetime.now(UTC)
     await session.commit()
     await session.refresh(execution)

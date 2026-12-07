@@ -73,6 +73,7 @@ class Settings(BaseSettings):
     agent_workflow_timeout_seconds: float = Field(default=60, gt=0, le=900)
     agent_node_timeout_seconds: float = Field(default=20, gt=0, le=300)
     agent_transient_retries: int = Field(default=1, ge=0, le=5)
+    approval_expiry_minutes: int = Field(default=120, ge=5, le=10080)
 
     @model_validator(mode="after")
     def validate_document_configuration(self) -> "Settings":

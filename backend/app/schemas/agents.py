@@ -25,7 +25,12 @@ TERMINAL_AGENT_STATUSES = {
 
 class AgentExecutionStart(BaseModel):
     request: str = Field(min_length=10, max_length=4000)
-    workflow_type: Literal["auto", "complaint_investigation", "order_lookup"] = "auto"
+    workflow_type: Literal[
+        "auto",
+        "complaint_investigation",
+        "order_lookup",
+        "support_ticket",
+    ] = "auto"
     priority: Literal["normal", "high"] = "normal"
     conversation_id: str | None = Field(default=None, min_length=36, max_length=36)
 

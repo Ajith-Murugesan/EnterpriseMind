@@ -182,6 +182,7 @@ export function AgentsPage() {
           <option value="all">All workflows</option>
           <option value="complaint_investigation">Complaint investigation</option>
           <option value="order_lookup">Order lookup</option>
+          <option value="support_ticket">Support ticket</option>
           <option value="auto">Supervisor routed</option>
         </select>
         <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
@@ -250,6 +251,7 @@ export function AgentsPage() {
                   <option value="auto">Let Supervisor decide</option>
                   <option value="complaint_investigation">Complaint investigation</option>
                   <option value="order_lookup">Order lookup</option>
+                  <option value="support_ticket">Support ticket</option>
                 </select>
               </label>
               <label>
