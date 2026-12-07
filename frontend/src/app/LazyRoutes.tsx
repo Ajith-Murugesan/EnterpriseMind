@@ -23,6 +23,11 @@ const DocumentDetailPage = lazy(() =>
     default: module.DocumentDetailPage,
   })),
 )
+const KnowledgePage = lazy(() =>
+  import('../features/knowledge/KnowledgePage').then((module) => ({
+    default: module.KnowledgePage,
+  })),
+)
 
 export function LazyRoute({ children }: PropsWithChildren) {
   return (
@@ -50,4 +55,8 @@ export function LazyDocumentUploadPage() {
 
 export function LazyDocumentDetailPage() {
   return <DocumentDetailPage />
+}
+
+export function LazyKnowledgePage() {
+  return <KnowledgePage />
 }

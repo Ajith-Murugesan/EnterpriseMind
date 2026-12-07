@@ -13,6 +13,7 @@ import {
   LazyDocumentsPage,
   LazyDocumentUploadPage,
   LazyLlmAdminPage,
+  LazyKnowledgePage,
   LazyRoute,
 } from './LazyRoutes'
 
@@ -45,10 +46,11 @@ export const router = createBrowserRouter([
           {
             path: 'knowledge',
             element: (
-              <ModulePlaceholderPage
-                title="Knowledge"
-                description="Search authorized enterprise documents with evidence and citations."
-              />
+              <PermissionRoute permission="document:read">
+                <LazyRoute>
+                  <LazyKnowledgePage />
+                </LazyRoute>
+              </PermissionRoute>
             ),
           },
           {

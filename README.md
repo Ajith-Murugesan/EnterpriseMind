@@ -20,14 +20,20 @@ The project foundation includes:
 - Governed PDF, DOCX, TXT, and Markdown ingestion with content-based validation, isolated
   extraction, versioned processing attempts, atomic chunk activation, replacement, collection
   access, preview, reprocessing, and content deletion.
+- Normalized document/query embeddings, migration-managed pgvector and full-text indexes,
+  permission-aware semantic and hybrid retrieval, collection/document filters, deterministic
+  ranking, and citation-ready enterprise search results.
 - PostgreSQL with pgvector and Redis services through Docker Compose.
 - Frontend and backend test scaffolding.
 
 Feature modules are being implemented in the dependency order defined by the product backlog.
 
 Uploaded document binaries are stored under `.data/documents` by default. This location is
-ignored by Git and can be changed with `ENTERPRISEMIND_DOCUMENT_STORAGE_ROOT`. Embeddings and
-vector retrieval are intentionally introduced by the next knowledge-indexing module.
+ignored by Git and can be changed with `ENTERPRISEMIND_DOCUMENT_STORAGE_ROOT`. The deterministic
+normalized hash provider supports local development and CI without model downloads. Install
+`backend[embeddings]` and configure `ENTERPRISEMIND_EMBEDDING_PROVIDER=sentence-transformers` to
+use a compatible Sentence Transformers model. Reprocess documents created before migration
+`20261207_0005` to generate their vectors.
 
 ## Local development
 

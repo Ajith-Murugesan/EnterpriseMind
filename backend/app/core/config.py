@@ -49,11 +49,33 @@ class Settings(BaseSettings):
     document_chunk_size: int = Field(default=1200, ge=100, le=10000)
     document_chunk_overlap: int = Field(default=200, ge=0, le=5000)
     document_max_chunks: int = Field(default=5000, ge=1, le=50000)
+    embedding_provider: str = "hash"
+    embedding_model: str = "enterprisemind-hash-v1"
+    embedding_model_version: str = "1"
+    embedding_dimension: int = Field(default=384, ge=8, le=4096)
+    embedding_normalize: bool = True
+    embedding_batch_size: int = Field(default=32, ge=1, le=512)
+    search_default_limit: int = Field(default=8, ge=1, le=50)
+    search_max_limit: int = Field(default=25, ge=1, le=100)
+    search_min_score: float = Field(default=0.15, ge=0, le=1)
+    search_semantic_weight: float = Field(default=0.75, ge=0, le=1)
+    search_query_rewrite_enabled: bool = False
+    search_query_rewrite_max_terms: int = Field(default=64, ge=4, le=256)
 
     @model_validator(mode="after")
     def validate_document_configuration(self) -> "Settings":
         if self.document_chunk_overlap >= self.document_chunk_size:
             raise ValueError("Document chunk overlap must be smaller than chunk size.")
+        return self
+
+    @model_validator(mode="after")
+    def validate_embedding_configuration(self) -> "Settings":
+        if self.embedding_provider not in {"hash", "sentence-transformers"}:
+            raise ValueError(
+                "The embedding provider must be 'hash' or 'sentence-transformers'."
+            )
+        if self.search_default_limit > self.search_max_limit:
+            raise ValueError("The default search limit cannot exceed the maximum.")
         return self
 
     @model_validator(mode="after")

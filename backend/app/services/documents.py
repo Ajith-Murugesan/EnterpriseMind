@@ -26,6 +26,8 @@ from app.documents.parsers import (
     parser_for_extension,
 )
 from app.documents.storage import LocalDocumentStorage, build_storage_key
+from app.embeddings.providers import get_embedding_provider
+from app.embeddings.types import EmbeddingError
 from app.schemas.documents import DocumentResponse, UploadResult
 from app.services.document_access import get_accessible_document, is_admin
 
@@ -256,8 +258,16 @@ async def process_document(
                 "Extracted text exceeds the configured content limit.",
             )
         chunks = chunk_document(parsed)
+        provider = get_embedding_provider()
+        vectors = await provider.embed_documents([chunk.content for chunk in chunks])
+        if any(len(vector) != provider.descriptor.dimension for vector in vectors):
+            raise EmbeddingError(
+                code="embedding_dimension_mismatch",
+                detail="The embedding provider returned an unexpected vector dimension.",
+                retryable=False,
+            )
         now = datetime.now(UTC)
-        for chunk in chunks:
+        for chunk, vector in zip(chunks, vectors, strict=True):
             session.add(
                 DocumentChunk(
                     document_id=document.id,
@@ -272,6 +282,12 @@ async def process_document(
                         "uploaded_at": document.created_at.isoformat(),
                     },
                     is_active=False,
+                    embedding=vector,
+                    embedding_model=provider.descriptor.model,
+                    embedding_version=provider.descriptor.version,
+                    embedding_dimension=provider.descriptor.dimension,
+                    embedding_normalized=provider.descriptor.normalized,
+                    embedded_at=now,
                     created_at=now,
                 )
             )
@@ -320,9 +336,13 @@ async def process_document(
                 )
                 storage.delete(replaced.storage_key)
         await session.commit()
-    except (DocumentParseError, ChunkingError, OSError) as error:
+    except (DocumentParseError, ChunkingError, EmbeddingError, OSError) as error:
         now = datetime.now(UTC)
-        code = error.code if isinstance(error, DocumentParseError) else "processing_failed"
+        code = (
+            error.code
+            if isinstance(error, (DocumentParseError, EmbeddingError))
+            else "processing_failed"
+        )
         detail = str(error)[:500]
         attempt.status = "FAILED"
         attempt.error_code = code

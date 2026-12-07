@@ -1,6 +1,7 @@
 import uuid
 from datetime import datetime
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     JSON,
     Boolean,
@@ -401,6 +402,14 @@ class DocumentChunk(Base):
             "chunk_index",
             name="uq_document_chunks_attempt_index",
         ),
+        Index(
+            "uq_document_chunks_document_active_index",
+            "document_id",
+            "chunk_index",
+            unique=True,
+            postgresql_where=text("is_active"),
+            sqlite_where=text("is_active"),
+        ),
     )
 
     id: Mapped[str] = mapped_column(
@@ -420,6 +429,12 @@ class DocumentChunk(Base):
     chunk_metadata: Mapped[dict[str, object]
                            ] = mapped_column(JSON, default=dict)
     is_active: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
+    embedding: Mapped[list[float] | None] = mapped_column(Vector(384))
+    embedding_model: Mapped[str | None] = mapped_column(String(255))
+    embedding_version: Mapped[str | None] = mapped_column(String(100))
+    embedding_dimension: Mapped[int | None] = mapped_column(Integer)
+    embedding_normalized: Mapped[bool | None] = mapped_column(Boolean)
+    embedded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     attempt: Mapped[DocumentProcessingAttempt] = relationship(
         back_populates="chunks")

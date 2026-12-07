@@ -180,7 +180,7 @@ export function DocumentDetailPage() {
             <ul>
               <li><Icon name="documents" /><span><strong>Text extracted</strong><small>{activeAttempt ? 'Extraction completed' : 'Waiting to process'}</small></span></li>
               <li><Icon name="database" /><span><strong>Content chunked</strong><small>{activeAttempt?.chunk_count ?? 0} chunks</small></span></li>
-              <li><Icon name="brain" /><span><strong>Embeddings</strong><small>Scheduled for knowledge indexing</small></span></li>
+              <li><Icon name="brain" /><span><strong>Embeddings</strong><small>{activeAttempt ? 'Vector index ready' : 'Waiting to process'}</small></span></li>
             </ul>
           </section>
           <section className="document-side-card">
