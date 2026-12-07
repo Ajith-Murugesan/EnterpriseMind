@@ -386,6 +386,72 @@ class EmailDraftRevision(Base):
     draft: Mapped[EmailDraft] = relationship(back_populates="revisions")
 
 
+class AgentExecution(Base):
+    __tablename__ = "agent_executions"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4())
+    )
+    display_id: Mapped[str] = mapped_column(String(20), unique=True, index=True)
+    requester_user_id: Mapped[str | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), index=True
+    )
+    conversation_id: Mapped[str | None] = mapped_column(
+        ForeignKey("conversations.id", ondelete="SET NULL"), index=True
+    )
+    workflow_type: Mapped[str] = mapped_column(String(50), index=True)
+    request_text: Mapped[str] = mapped_column(Text)
+    priority: Mapped[str] = mapped_column(String(20), default="normal")
+    intent: Mapped[str | None] = mapped_column(String(80), index=True)
+    route: Mapped[list[str]] = mapped_column(JSON, default=list)
+    route_reason: Mapped[str | None] = mapped_column(String(500))
+    status: Mapped[str] = mapped_column(String(30), index=True)
+    current_node: Mapped[str | None] = mapped_column(String(50), index=True)
+    state_version: Mapped[int] = mapped_column(Integer, default=1)
+    state: Mapped[dict[str, object]] = mapped_column(JSON)
+    final_output: Mapped[dict[str, object] | None] = mapped_column(JSON)
+    error_code: Mapped[str | None] = mapped_column(String(100))
+    error_detail: Mapped[str | None] = mapped_column(String(500))
+    cancel_requested: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    checkpoints: Mapped[list["AgentCheckpoint"]] = relationship(
+        back_populates="execution",
+        cascade="all, delete-orphan",
+        order_by="AgentCheckpoint.sequence",
+    )
+
+
+class AgentCheckpoint(Base):
+    __tablename__ = "agent_checkpoints"
+    __table_args__ = (
+        UniqueConstraint(
+            "execution_id",
+            "sequence",
+            name="uq_agent_checkpoints_execution_sequence",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4())
+    )
+    execution_id: Mapped[str] = mapped_column(
+        ForeignKey("agent_executions.id", ondelete="CASCADE"), index=True
+    )
+    sequence: Mapped[int] = mapped_column(Integer)
+    node: Mapped[str] = mapped_column(String(50), index=True)
+    status: Mapped[str] = mapped_column(String(30))
+    state_version: Mapped[int] = mapped_column(Integer, default=1)
+    state: Mapped[dict[str, object]] = mapped_column(JSON)
+    output: Mapped[dict[str, object] | None] = mapped_column(JSON)
+    error_code: Mapped[str | None] = mapped_column(String(100))
+    error_detail: Mapped[str | None] = mapped_column(String(500))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    execution: Mapped[AgentExecution] = relationship(back_populates="checkpoints")
+
+
 class ConversationSummary(Base):
     __tablename__ = "conversation_summaries"
     __table_args__ = (

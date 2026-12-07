@@ -33,6 +33,16 @@ const ToolsPage = lazy(() =>
     default: module.ToolsPage,
   })),
 )
+const AgentsPage = lazy(() =>
+  import('../features/agents/AgentsPage').then((module) => ({
+    default: module.AgentsPage,
+  })),
+)
+const AgentDetailPage = lazy(() =>
+  import('../features/agents/AgentDetailPage').then((module) => ({
+    default: module.AgentDetailPage,
+  })),
+)
 
 export function LazyRoute({ children }: PropsWithChildren) {
   return (
@@ -68,4 +78,12 @@ export function LazyKnowledgePage() {
 
 export function LazyToolsPage() {
   return <ToolsPage />
+}
+
+export function LazyAgentsPage() {
+  return <AgentsPage />
+}
+
+export function LazyAgentDetailPage() {
+  return <AgentDetailPage />
 }

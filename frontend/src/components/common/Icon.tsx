@@ -1,6 +1,7 @@
 import type { SVGProps } from 'react'
 
 const paths = {
+  activity: '<path d="M3 12h4l2.4-7 4.2 14 2.4-7h5"/>',
   agents:
     '<path d="M12 2a3 3 0 0 0-3 3v1.2A5 5 0 0 0 7 15v2h10v-2a5 5 0 0 0-2-8.8V5a3 3 0 0 0-3-3Z"/><path d="M9 10h.01M15 10h.01M8 21h8"/>',
   analytics: '<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>',
@@ -28,6 +29,7 @@ const paths = {
   logout: '<path d="M10 17l5-5-5-5M15 12H3M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/>',
   menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  play: '<path d="m8 5 11 7-11 7Z"/>',
   refresh:
     '<path d="M20 6v5h-5M4 18v-5h5"/><path d="M18.5 9A7 7 0 0 0 6 6.5L4 11M5.5 15A7 7 0 0 0 18 17.5l2-4.5"/>',
   reports:
@@ -40,6 +42,7 @@ const paths = {
   tools:
     '<path d="M14.7 6.3a4 4 0 0 0-5-5L12 3.6 9.6 6 7.3 3.7a4 4 0 0 0 5 5L4 17l3 3 8.3-8.3a4 4 0 0 0 5-5L18 9l-3-3Z"/>',
   upload: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',
+  stop: '<rect x="5" y="5" width="14" height="14" rx="2"/>',
   users:
     '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.9"/>',
   warning:

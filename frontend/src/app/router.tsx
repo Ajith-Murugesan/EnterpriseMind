@@ -8,6 +8,8 @@ import { RegisterPage } from '../features/auth/RegisterPage'
 import { DashboardPage } from '../features/dashboard/DashboardPage'
 import { ModulePlaceholderPage } from '../features/shared/ModulePlaceholderPage'
 import {
+  LazyAgentDetailPage,
+  LazyAgentsPage,
   LazyChatPage,
   LazyDocumentDetailPage,
   LazyDocumentsPage,
@@ -97,10 +99,21 @@ export const router = createBrowserRouter([
           {
             path: 'agents',
             element: (
-              <ModulePlaceholderPage
-                title="Agent runs"
-                description="Execute and inspect bounded multi-agent workflows."
-              />
+              <PermissionRoute permission="agent:execute">
+                <LazyRoute>
+                  <LazyAgentsPage />
+                </LazyRoute>
+              </PermissionRoute>
+            ),
+          },
+          {
+            path: 'agents/:executionId',
+            element: (
+              <PermissionRoute permission="agent:execute">
+                <LazyRoute>
+                  <LazyAgentDetailPage />
+                </LazyRoute>
+              </PermissionRoute>
             ),
           },
           {

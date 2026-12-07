@@ -71,7 +71,11 @@ async def test_login_current_user_refresh_and_logout(client: AsyncClient) -> Non
     assert current.status_code == 200
     assert current.json()["email"] == "ada@example.com"
     assert current.json()["role"] == "EMPLOYEE"
-    assert current.json()["permissions"] == ["document:read", "tool:execute"]
+    assert current.json()["permissions"] == [
+        "agent:execute",
+        "document:read",
+        "tool:execute",
+    ]
 
     refreshed = await client.post("/api/v1/auth/refresh")
     assert refreshed.status_code == 200

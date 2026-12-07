@@ -68,6 +68,11 @@ class Settings(BaseSettings):
     tool_default_timeout_seconds: float = Field(default=10, gt=0, le=120)
     tool_max_calls_per_workflow: int = Field(default=8, ge=1, le=100)
     tool_max_recursion_depth: int = Field(default=2, ge=0, le=10)
+    agent_max_nodes_per_workflow: int = Field(default=12, ge=2, le=100)
+    agent_max_model_calls_per_workflow: int = Field(default=12, ge=1, le=100)
+    agent_workflow_timeout_seconds: float = Field(default=60, gt=0, le=900)
+    agent_node_timeout_seconds: float = Field(default=20, gt=0, le=300)
+    agent_transient_retries: int = Field(default=1, ge=0, le=5)
 
     @model_validator(mode="after")
     def validate_document_configuration(self) -> "Settings":

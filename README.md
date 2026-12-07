@@ -29,6 +29,9 @@ The project foundation includes:
 - A startup-validated business-tool registry with schema-validated invocation, authorization,
   bounded execution, approval pauses, idempotent writes, redacted audit history, controlled
   order/customer simulations, support tickets, grounded policy search, and immutable email drafts.
+- Durable LangGraph workflows with policy-validated supervisor routing, authorized knowledge,
+  operations, controlled-research, analysis, and report specialists, versioned checkpoints,
+  bounded retries and timeouts, idempotent cancellation/resume, and complaint investigations.
 - PostgreSQL with pgvector and Redis services through Docker Compose.
 - Frontend and backend test scaffolding.
 
@@ -66,6 +69,12 @@ cancellations, approval pauses, and successful results. High-priority or policy-
 pause until a different user with approval permission resumes the execution. Email drafts are
 created only from facts found in a completed tool result and can be marked ready for manual
 delivery, but the platform does not send them.
+
+Authorized users can start and monitor bounded workflows through
+`POST /api/v1/agents/executions`, list them with `GET /api/v1/agents/executions`, inspect the
+checkpoint timeline, cancel active work, and resume failed or timed-out runs without repeating
+completed side effects. Managers and administrators can monitor all executions; other users see
+only their own workflows.
 
 ## Local development
 
