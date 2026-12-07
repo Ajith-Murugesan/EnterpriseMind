@@ -221,12 +221,13 @@ export async function streamMessage(
   conversationId: string,
   content: string,
   clientRequestId: string,
+  webSearch: boolean,
   signal: AbortSignal,
   onEvent: (event: StreamEvent) => void,
 ): Promise<void> {
   const response = await openStream(
     `/chat/conversations/${conversationId}/messages/stream`,
-    { content, client_request_id: clientRequestId },
+    { content, client_request_id: clientRequestId, web_search: webSearch },
     signal,
   )
   await consumeSse(response, onEvent)

@@ -30,7 +30,9 @@ class Settings(BaseSettings):
     automatic_account_activation: bool = True
     llm_provider: str = "fake"
     groq_api_key: SecretStr | None = None
-    groq_base_url: str = "https://api.groq.com/openai/v1"
+    groq_base_url: str = "https://api.groq.com"
+    tavily_api_key: SecretStr | None = None
+    tavily_max_results: int = Field(default=3, ge=1, le=5)
     llm_allowed_models: list[str] = Field(default_factory=lambda: ["fake-enterprise-model"])
     llm_default_model: str = "fake-enterprise-model"
     llm_temperature: float = Field(default=0.1, ge=0, le=2)

@@ -1,7 +1,9 @@
 from httpx import AsyncClient
+from pytest import MonkeyPatch
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.core.config import get_settings
 from app.core.permissions import RoleName
 from app.core.security import hash_password
 from app.db.models import Role, User
@@ -36,7 +38,13 @@ async def _admin_headers(
 async def test_admin_manages_configuration_and_prompt_versions(
     client: AsyncClient,
     session_factory: async_sessionmaker[AsyncSession],
+    monkeypatch: MonkeyPatch,
 ) -> None:
+    settings_without_groq_key = get_settings().model_copy(update={"groq_api_key": None})
+    monkeypatch.setattr(
+        "app.services.llm.get_settings",
+        lambda: settings_without_groq_key,
+    )
     headers = await _admin_headers(client, session_factory)
 
     configuration = await client.get("/api/v1/llm/config", headers=headers)

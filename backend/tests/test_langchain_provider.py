@@ -95,6 +95,15 @@ def test_tool_message_requires_real_call_id() -> None:
         ChatMessage(role=MessageRole.TOOL, content="result")
 
 
+def test_provider_normalizes_groq_openai_path() -> None:
+    provider = GroqProvider(
+        api_key="test-key",
+        base_url="https://api.groq.com/openai/v1/",
+    )
+
+    assert provider._base_url == "https://api.groq.com"
+
+
 async def test_completion_maps_langchain_response_and_structured_format(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

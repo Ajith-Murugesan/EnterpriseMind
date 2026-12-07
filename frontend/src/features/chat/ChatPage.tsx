@@ -35,6 +35,7 @@ export function ChatPage() {
   const [streamError, setStreamError] = useState<string | null>(null)
   const [isStreaming, setIsStreaming] = useState(false)
   const [groundedMode, setGroundedMode] = useState(true)
+  const [webSearchMode, setWebSearchMode] = useState(false)
 
   const conversations = useQuery({
     queryKey: ['chat', 'conversations', search, showArchived],
@@ -124,7 +125,14 @@ export function ChatPage() {
       return
     }
     void runStream((signal) =>
-      streamMessage(conversationId, content, crypto.randomUUID(), signal, handleEvent),
+      streamMessage(
+        conversationId,
+        content,
+        crypto.randomUUID(),
+        webSearchMode,
+        signal,
+        handleEvent,
+      ),
     )
   }
 
@@ -331,15 +339,32 @@ export function ChatPage() {
                   }}
                 />
                 <div className="composer-actions">
-                  <button
-                    type="button"
-                    className={`knowledge-chip ${groundedMode ? 'active' : ''}`}
-                    onClick={() => setGroundedMode((current) => !current)}
-                    aria-pressed={groundedMode}
-                  >
-                    <Icon name="knowledge" />
-                    {groundedMode ? 'Enterprise knowledge on' : 'Enterprise knowledge off'}
-                  </button>
+                  <div className="composer-modes">
+                    <button
+                      type="button"
+                      className={`knowledge-chip ${groundedMode ? 'active' : ''}`}
+                      onClick={() => {
+                        setGroundedMode((current) => !current)
+                        setWebSearchMode(false)
+                      }}
+                      aria-pressed={groundedMode}
+                    >
+                      <Icon name="knowledge" />
+                      {groundedMode ? 'Enterprise knowledge on' : 'Enterprise knowledge off'}
+                    </button>
+                    <button
+                      type="button"
+                      className={`knowledge-chip ${webSearchMode ? 'active' : ''}`}
+                      onClick={() => {
+                        setWebSearchMode((current) => !current)
+                        setGroundedMode(false)
+                      }}
+                      aria-pressed={webSearchMode}
+                    >
+                      <Icon name="search" />
+                      {webSearchMode ? 'Web search on' : 'Web search off'}
+                    </button>
+                  </div>
                   {isStreaming ? (
                     <button
                       type="button"

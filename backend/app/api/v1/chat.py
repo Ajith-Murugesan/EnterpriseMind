@@ -296,6 +296,7 @@ async def stream_message(
             conversation_id=conversation_id,
             user_id=user.id,
             assistant_message=assistant,
+            web_search=payload.web_search,
         ),
         media_type="text/event-stream",
         headers={
@@ -313,7 +314,7 @@ async def retry_message(
     session: DatabaseSession,
     user: CurrentUser,
 ) -> StreamingResponse:
-    assistant = await prepare_retry(
+    assistant, web_search = await prepare_retry(
         session,
         conversation_id=conversation_id,
         user_id=user.id,
@@ -326,6 +327,7 @@ async def retry_message(
             conversation_id=conversation_id,
             user_id=user.id,
             assistant_message=assistant,
+            web_search=web_search,
         ),
         media_type="text/event-stream",
         headers={

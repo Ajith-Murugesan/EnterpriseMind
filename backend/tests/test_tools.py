@@ -3,10 +3,11 @@ from contextlib import suppress
 from pathlib import Path
 
 from httpx import AsyncClient
-from pydantic import BaseModel
+from pydantic import BaseModel, SecretStr
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.core.config import get_settings
 from app.core.permissions import PermissionCode, RoleName
 from app.db.models import (
     EmailDraft,
@@ -164,6 +165,74 @@ async def test_lookup_privacy_failures_and_redacted_audit(
         "lookup-order-004",
     )
     assert unavailable.json()["error_code"] == "business_service_unavailable"
+
+
+async def test_governed_web_search_is_bounded_and_audited(
+    client: AsyncClient,
+    session_factory: async_sessionmaker[AsyncSession],
+    monkeypatch,
+) -> None:
+    employee = await _account(
+        client,
+        session_factory,
+        name="Web Researcher",
+        email="web-researcher@example.com",
+        role=RoleName.EMPLOYEE,
+    )
+    settings = get_settings().model_copy(
+        update={
+            "tavily_api_key": SecretStr("test-tavily-key"),
+            "tavily_max_results": 2,
+        }
+    )
+    monkeypatch.setattr("app.tools.web_search.get_settings", lambda: settings)
+
+    async def fake_search(**_kwargs):
+        return {
+            "results": [
+                {
+                    "title": "Public source one",
+                    "url": "https://example.com/one",
+                    "content": "First bounded public result.",
+                    "score": 0.9,
+                },
+                {
+                    "title": "Public source two",
+                    "url": "https://example.com/two",
+                    "content": "Second bounded public result.",
+                    "score": 0.8,
+                },
+                {
+                    "title": "Excluded by configured limit",
+                    "url": "https://example.com/three",
+                    "content": "This result must not be retained.",
+                    "score": 0.7,
+                },
+            ]
+        }
+
+    monkeypatch.setattr(
+        "app.tools.web_search._execute_tavily_search",
+        fake_search,
+    )
+    response = await _invoke(
+        client,
+        employee,
+        "web_search",
+        {"query": "current enterprise AI developments", "max_results": 5},
+        "web-search-001",
+    )
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "completed"
+    assert response.json()["result"]["provider"] == "tavily"
+    assert len(response.json()["result"]["results"]) == 2
+    history = await client.get("/api/v1/tools/executions/history", headers=employee)
+    record = next(
+        item for item in history.json()["items"] if item["id"] == response.json()["id"]
+    )
+    assert record["tool_name"] == "web_search"
+    assert record["status"] == "completed"
 
 
 async def test_ticket_idempotency_approval_and_budget_controls(

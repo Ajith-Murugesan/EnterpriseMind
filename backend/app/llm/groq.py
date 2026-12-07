@@ -118,7 +118,7 @@ class GroqProvider:
 
     def __init__(self, *, api_key: str, base_url: str) -> None:
         self._api_key = api_key
-        self._base_url = base_url.rstrip("/")
+        self._base_url = base_url.rstrip("/").removesuffix("/openai/v1")
 
     def _model(
         self,

@@ -62,18 +62,6 @@ TRANSITIONS: dict[AgentExecutionStatus, set[AgentExecutionStatus]] = {
     AgentExecutionStatus.CANCELLED: set(),
 }
 
-CONTROLLED_RESEARCH = [
-    {
-        "reference": "controlled:carrier-delay-guidance",
-        "title": "Controlled carrier delay guidance",
-        "summary": (
-            "Carrier delays should be verified against the promised delivery date and "
-            "the applicable company policy before a customer remedy is recommended."
-        ),
-    },
-]
-
-
 class GraphState(TypedDict):
     workflow: dict[str, Any]
     next_node: str
@@ -423,10 +411,43 @@ def _build_graph(
     async def research(state: GraphState) -> GraphState:
         workflow = AgentWorkflowState.model_validate(state["workflow"])
         await _ensure_active(session, execution.id)
-        output = {"sources": CONTROLLED_RESEARCH, "source_policy": "controlled_sample"}
+        result = await invoke_tool(
+            session,
+            registry=get_tool_registry(),
+            tool_name="web_search",
+            raw_arguments={
+                "query": workflow.request,
+                "max_results": get_settings().tavily_max_results,
+            },
+            user=user,
+            idempotency_key=f"{execution.id}:web-search",
+            workflow_id=execution.id,
+            conversation_id=execution.conversation_id,
+            remaining_tool_calls=(
+                get_settings().tool_max_calls_per_workflow - workflow.tool_calls
+            ),
+            recursion_depth=0,
+        )
+        workflow.tool_calls += 1
+        tool_output = result.model_dump(mode="json")
+        workflow.tool_results.append(
+            {
+                "tool": "web_search",
+                "execution_id": result.id,
+                **tool_output,
+            }
+        )
+        sources = result.result.get("results", []) if result.result else []
+        output = {
+            "sources": sources,
+            "source_policy": "public_web_untrusted",
+            "tool_execution_id": result.id,
+            "status": result.status,
+            "error_code": result.error_code,
+        }
         workflow.outputs["research"] = output
         workflow.evidence.extend(
-            [{"type": "controlled_research", **item} for item in CONTROLLED_RESEARCH]
+            [{"type": "public_web", **item} for item in sources]
         )
         return await _complete_node(session, execution.id, workflow, "research", output)
 
@@ -435,6 +456,7 @@ def _build_graph(
         await _ensure_active(session, execution.id)
         operations = workflow.outputs.get("operations")
         knowledge_output = workflow.outputs.get("knowledge")
+        research_output = workflow.outputs.get("research")
         missing: list[str] = []
         if "operations" in workflow.plan.route and (
             not isinstance(operations, dict)
@@ -446,6 +468,12 @@ def _build_graph(
             or knowledge_output.get("outcome") != RagOutcome.ANSWERED
         ):
             missing.append("applicable policy evidence")
+        if "research" in workflow.plan.route and (
+            not isinstance(research_output, dict)
+            or research_output.get("status") != ToolExecutionStatus.COMPLETED
+            or not research_output.get("sources")
+        ):
+            missing.append("public web evidence")
         output = {
             "consistent": not missing,
             "missing_information": missing,
@@ -465,11 +493,14 @@ def _build_graph(
             else []
         )
         order_result = workflow.outputs.get("operations")
-        recommendation = (
-            "Escalate for human review because required evidence is incomplete."
-            if missing
-            else "Use the verified order facts and cited policy to prepare the customer resolution."
-        )
+        if missing:
+            recommendation = "Escalate for human review because required evidence is incomplete."
+        elif workflow.intent == "controlled_research":
+            recommendation = "Use the cited public web sources to prepare the research summary."
+        else:
+            recommendation = (
+                "Use the verified order facts and cited policy to prepare the customer resolution."
+            )
         output = {
             "title": "Customer complaint investigation"
             if workflow.intent == "complaint_investigation"
@@ -477,6 +508,7 @@ def _build_graph(
             "request": workflow.request,
             "order_facts": order_result,
             "policy": workflow.outputs.get("knowledge"),
+            "public_research": workflow.outputs.get("research"),
             "analysis": analysis_output,
             "recommendation": recommendation,
             "evidence_count": len(workflow.evidence),

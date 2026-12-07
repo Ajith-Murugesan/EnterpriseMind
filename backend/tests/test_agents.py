@@ -1,7 +1,9 @@
 from httpx import AsyncClient
+from pydantic import SecretStr
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.core.config import get_settings
 from app.core.permissions import RoleName
 from app.db.models import AgentExecution, Role, ToolExecution, User
 from app.schemas.agents import AgentExecutionStart
@@ -148,6 +150,70 @@ async def test_execution_visibility_and_manager_monitoring(
         headers=manager_headers,
     )
     assert execution_id in {item["id"] for item in manager_list.json()["items"]}
+
+
+async def test_research_workflow_uses_governed_web_search(
+    client: AsyncClient,
+    session_factory: async_sessionmaker[AsyncSession],
+    monkeypatch,
+) -> None:
+    headers, _ = await _account(
+        client,
+        session_factory,
+        name="Workflow Researcher",
+        email="workflow-researcher@example.com",
+        role=RoleName.EMPLOYEE,
+    )
+    settings = get_settings().model_copy(
+        update={"tavily_api_key": SecretStr("test-tavily-key")}
+    )
+    monkeypatch.setattr("app.tools.web_search.get_settings", lambda: settings)
+
+    async def fake_search(**_kwargs):
+        return {
+            "results": [
+                {
+                    "title": "Current public source",
+                    "url": "https://example.com/research",
+                    "content": "A bounded public research result.",
+                    "score": 0.95,
+                }
+            ]
+        }
+
+    monkeypatch.setattr(
+        "app.tools.web_search._execute_tavily_search",
+        fake_search,
+    )
+    started = await client.post(
+        "/api/v1/agents/executions",
+        headers=headers,
+        json={"request": "Research the current enterprise AI market and prepare a report."},
+    )
+    assert started.status_code == 201
+    detail = await client.get(
+        f"/api/v1/agents/executions/{started.json()['id']}",
+        headers=headers,
+    )
+
+    assert detail.json()["status"] == "completed"
+    research = detail.json()["state"]["outputs"]["research"]
+    assert research["source_policy"] == "public_web_untrusted"
+    assert research["sources"][0]["url"] == "https://example.com/research"
+    assert detail.json()["state"]["outputs"]["analysis"]["missing_information"] == []
+    assert (
+        detail.json()["final_output"]["response"]
+        == "Use the cited public web sources to prepare the research summary."
+    )
+    async with session_factory() as session:
+        tool_execution = await session.scalar(
+            select(ToolExecution).where(
+                ToolExecution.workflow_id == started.json()["id"],
+                ToolExecution.tool_name == "web_search",
+            )
+        )
+    assert tool_execution is not None
+    assert tool_execution.status == "completed"
 
 
 async def test_cancellation_is_idempotent_and_preserves_state(

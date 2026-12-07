@@ -35,11 +35,22 @@ describe('chat stream client', () => {
       'conversation',
       'Hello',
       'request-12345678',
+      true,
       new AbortController().signal,
       (event) => events.push(event),
     )
 
     expect(events.map((event) => event.type)).toEqual(['start', 'delta', 'complete'])
     expect(events[1].data.delta).toBe('Hello')
+    expect(fetch).toHaveBeenCalledWith(
+      '/api/v1/chat/conversations/conversation/messages/stream',
+      expect.objectContaining({
+        body: JSON.stringify({
+          content: 'Hello',
+          client_request_id: 'request-12345678',
+          web_search: true,
+        }),
+      }),
+    )
   })
 })

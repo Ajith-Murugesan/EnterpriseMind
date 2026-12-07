@@ -2208,6 +2208,12 @@ h1 {
   padding-top: 5px;
 }
 
+.composer-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .knowledge-chip {
   background: var(--ink-50);
   color: var(--ink-600);

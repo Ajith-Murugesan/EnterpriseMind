@@ -29,6 +29,7 @@ from app.tools.types import (
     SideEffectClass,
     ToolDefinition,
 )
+from app.tools.web_search import WebSearchInput, WebSearchOutput, search_public_web
 
 TOOL_NAME_PATTERN = re.compile(r"^[a-z][a-z0-9_]{2,99}$")
 VERSION_PATTERN = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+$")
@@ -152,6 +153,18 @@ def get_tool_registry() -> ToolRegistry:
             side_effect=SideEffectClass.WRITE,
             timeout_seconds=timeout,
             approval_policy=ApprovalPolicy.ALWAYS,
+        ),
+        ToolDefinition(
+            name="web_search",
+            description="Search bounded public web sources through Tavily.",
+            version="1.0.0",
+            input_model=WebSearchInput,
+            output_model=WebSearchOutput,
+            handler=search_public_web,
+            permissions=execute,
+            side_effect=SideEffectClass.READ,
+            timeout_seconds=timeout,
+            approval_policy=ApprovalPolicy.NEVER,
         ),
     ]
     return ToolRegistry(definitions)

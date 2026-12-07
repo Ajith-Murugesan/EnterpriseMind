@@ -60,6 +60,10 @@ enforced before authorized pgvector results are composed into LangChain prompt t
 For local embedding inference, set `ENTERPRISEMIND_EMBEDDING_PROVIDER=sentence-transformers` and
 select a 384-dimensional model such as `sentence-transformers/all-MiniLM-L6-v2`. Documents
 embedded under a previous provider or model must be reprocessed before they appear in searches.
+Set `ENTERPRISEMIND_TAVILY_API_KEY` to enable bounded public web search. Tavily runs as a governed,
+read-only EnterpriseMind tool: requests pass through permission checks, guardrails, timeout and
+tool-call budgets, and immutable execution auditing. Public results are retained as untrusted
+cited evidence; they never bypass the authorization-aware enterprise RAG path.
 
 Uploaded document binaries are stored under `.data/documents` by default. This location is
 ignored by Git and can be changed with `ENTERPRISEMIND_DOCUMENT_STORAGE_ROOT`. The deterministic

@@ -3,10 +3,12 @@ from datetime import UTC, datetime
 from types import SimpleNamespace
 
 from httpx import AsyncClient
+from pydantic import SecretStr
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.db.models import Conversation, ConversationSummary, Message, User
+from app.core.config import get_settings
+from app.db.models import Conversation, ConversationSummary, Message, ToolExecution, User
 from app.llm.types import EffectiveModelSettings, StreamEvent
 from app.services.chat import (
     cancel_generation,
@@ -138,6 +140,70 @@ async def test_stream_persists_exactly_once_and_replays_terminal_state(
         "completed",
         "completed",
     ]
+
+
+async def test_stream_uses_governed_web_search_when_enabled(
+    client: AsyncClient,
+    session_factory: async_sessionmaker[AsyncSession],
+    monkeypatch,
+) -> None:
+    headers = await _account(client, name="Web Chat User", email="web-chat@example.com")
+    settings = get_settings().model_copy(
+        update={"tavily_api_key": SecretStr("test-tavily-key")}
+    )
+    monkeypatch.setattr("app.tools.web_search.get_settings", lambda: settings)
+
+    async def fake_search(**_kwargs):
+        return {
+            "results": [
+                {
+                    "title": "Tamil Nadu government",
+                    "url": "https://example.com/tamil-nadu-government",
+                    "content": "Current public office-holder information.",
+                    "score": 0.95,
+                }
+            ]
+        }
+
+    monkeypatch.setattr(
+        "app.tools.web_search._execute_tavily_search",
+        fake_search,
+    )
+    created = await client.post(
+        "/api/v1/chat/conversations",
+        headers=headers,
+        json={"title": "Web search chat"},
+    )
+    conversation_id = created.json()["id"]
+    response = await client.post(
+        f"/api/v1/chat/conversations/{conversation_id}/messages/stream",
+        headers=headers,
+        json={
+            "content": "Who is the Chief Minister of Tamil Nadu in October 2026?",
+            "client_request_id": "request-web-search-001",
+            "web_search": True,
+        },
+    )
+
+    assert response.status_code == 200
+    assert "event: complete" in response.text
+    async with session_factory() as session:
+        execution = await session.scalar(
+            select(ToolExecution).where(
+                ToolExecution.conversation_id == conversation_id,
+                ToolExecution.tool_name == "web_search",
+            )
+        )
+        assistant = await session.scalar(
+            select(Message).where(
+                Message.conversation_id == conversation_id,
+                Message.role == "assistant",
+            )
+        )
+    assert execution is not None
+    assert execution.status == "completed"
+    assert assistant is not None
+    assert "https://example.com/tamil-nadu-government" in assistant.content
 
 
 async def test_retry_does_not_duplicate_user_input(
