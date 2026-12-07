@@ -10,6 +10,7 @@ import { ModulePlaceholderPage } from '../features/shared/ModulePlaceholderPage'
 import {
   LazyAgentDetailPage,
   LazyAgentsPage,
+  LazyAnalyticsPage,
   LazyApprovalDetailPage,
   LazyApprovalsPage,
   LazyChatPage,
@@ -19,6 +20,8 @@ import {
   LazyLlmAdminPage,
   LazyKnowledgePage,
   LazyRoute,
+  LazyReportDetailPage,
+  LazyReportsPage,
   LazySafetyAdminPage,
   LazyToolsPage,
 } from './LazyRoutes'
@@ -152,19 +155,27 @@ export const router = createBrowserRouter([
           {
             path: 'reports',
             element: (
-              <ModulePlaceholderPage
-                title="Reports"
-                description="View structured investigation and management reports."
-              />
+              <LazyRoute>
+                <LazyReportsPage />
+              </LazyRoute>
+            ),
+          },
+          {
+            path: 'reports/:reportId',
+            element: (
+              <LazyRoute>
+                <LazyReportDetailPage />
+              </LazyRoute>
             ),
           },
           {
             path: 'analytics',
             element: (
-              <ModulePlaceholderPage
-                title="Analytics"
-                description="Monitor LLM, RAG, agent, and application performance."
-              />
+              <PermissionRoute permission="analytics:read">
+                <LazyRoute>
+                  <LazyAnalyticsPage />
+                </LazyRoute>
+              </PermissionRoute>
             ),
           },
           {

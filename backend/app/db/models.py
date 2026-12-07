@@ -168,6 +168,8 @@ class ModelTrace(Base):
     usage: Mapped[dict[str, object] | None] = mapped_column(JSON)
     error_code: Mapped[str | None] = mapped_column(String(100))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    duration_ms: Mapped[float | None] = mapped_column(Float)
 
 
 class Conversation(TimestampMixin, Base):
@@ -628,6 +630,56 @@ class MemoryCleanupRun(Base):
     error_detail: Mapped[str | None] = mapped_column(String(500))
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Report(Base):
+    __tablename__ = "reports"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4())
+    )
+    display_id: Mapped[str] = mapped_column(String(20), unique=True, index=True)
+    owner_user_id: Mapped[str | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), index=True
+    )
+    workflow_id: Mapped[str | None] = mapped_column(
+        ForeignKey("agent_executions.id", ondelete="SET NULL"), index=True
+    )
+    report_type: Mapped[str] = mapped_column(String(50), index=True)
+    title: Mapped[str] = mapped_column(String(200))
+    status: Mapped[str] = mapped_column(String(30), index=True)
+    current_version: Mapped[int] = mapped_column(Integer, default=1)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    versions: Mapped[list["ReportVersion"]] = relationship(
+        back_populates="report",
+        cascade="all, delete-orphan",
+        order_by="ReportVersion.version",
+    )
+
+
+class ReportVersion(Base):
+    __tablename__ = "report_versions"
+    __table_args__ = (
+        UniqueConstraint("report_id", "version", name="uq_report_versions_report_version"),
+    )
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4())
+    )
+    report_id: Mapped[str] = mapped_column(
+        ForeignKey("reports.id", ondelete="CASCADE"), index=True
+    )
+    version: Mapped[int] = mapped_column(Integer)
+    source_state_version: Mapped[int | None] = mapped_column(Integer)
+    sections: Mapped[dict[str, object]] = mapped_column(JSON)
+    evidence: Mapped[list[dict[str, object]]] = mapped_column(JSON)
+    quality: Mapped[dict[str, object]] = mapped_column(JSON)
+    created_by_user_id: Mapped[str | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    report: Mapped[Report] = relationship(back_populates="versions")
 
 
 class DocumentCollection(TimestampMixin, Base):

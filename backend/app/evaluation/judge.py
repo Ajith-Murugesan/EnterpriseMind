@@ -8,7 +8,7 @@ from app.core.config import get_settings
 from app.db.models import ModelTrace
 from app.llm.structured import complete_structured
 from app.llm.types import ChatMessage, CompletionRequest, MessageRole, ProviderError
-from app.services.llm import resolve_active_execution
+from app.services.llm import finish_model_trace, resolve_active_execution
 
 
 class JudgeScores(BaseModel):
@@ -72,10 +72,9 @@ async def judge_answer_with_model(
             repair_attempts=get_settings().structured_repair_attempts,
         )
     except ProviderError as error:
-        trace.status = "failed"
-        trace.error_code = error.code
+        finish_model_trace(trace, status="failed", error_code=error.code)
         await session.commit()
         raise
-    trace.status = "completed"
+    finish_model_trace(trace, status="completed")
     await session.commit()
     return scores, trace.id

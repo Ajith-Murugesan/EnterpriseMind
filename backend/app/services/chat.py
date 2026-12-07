@@ -22,7 +22,7 @@ from app.schemas.rag import RagQueryRequest
 from app.services.context import build_conversation_context
 from app.services.conversations import get_owned_conversation
 from app.services.guardrails import enforce_input, enforce_output
-from app.services.llm import resolve_active_execution
+from app.services.llm import finish_model_trace, resolve_active_execution
 from app.services.memory import get_memory_repository
 from app.services.prompts import get_prompt_version, render_prompt
 from app.services.rag import execute_grounded_query, persist_message_citations
@@ -279,6 +279,8 @@ async def stream_assistant_response(
             usage=None,
             error_code=None,
             created_at=datetime.now(UTC),
+            completed_at=None,
+            duration_ms=None,
         )
         session.add(trace)
         await session.flush()
@@ -313,7 +315,7 @@ async def stream_assistant_response(
                 assistant_message.status = "cancelled"
                 assistant_message.content = "".join(content_parts)
                 assistant_message.completed_at = datetime.now(UTC)
-                trace.status = "cancelled"
+                finish_model_trace(trace, status="cancelled")
                 await session.commit()
                 yield emit("cancelled", {"message_id": assistant_message.id})
                 return
@@ -326,7 +328,7 @@ async def stream_assistant_response(
                 assistant_message.status = "cancelled"
                 assistant_message.content = "".join(content_parts)
                 assistant_message.completed_at = datetime.now(UTC)
-                trace.status = "cancelled"
+                finish_model_trace(trace, status="cancelled")
                 await session.commit()
                 yield emit("cancelled", {"message_id": assistant_message.id})
                 return
@@ -354,7 +356,7 @@ async def stream_assistant_response(
         assistant_message.status = "completed"
         assistant_message.token_usage = usage
         assistant_message.completed_at = datetime.now(UTC)
-        trace.status = "completed"
+        finish_model_trace(trace, status="completed")
         trace.usage = usage
         conversation = await session.get(Conversation, conversation_id)
         if conversation is not None:
@@ -383,15 +385,14 @@ async def stream_assistant_response(
         assistant_message.content = "".join(content_parts)
         assistant_message.completed_at = datetime.now(UTC)
         if trace is not None:
-            trace.status = "cancelled"
+            finish_model_trace(trace, status="cancelled")
         await session.commit()
     except ProviderError as error:
         assistant_message.status = "failed"
         assistant_message.error_code = error.code
         assistant_message.completed_at = datetime.now(UTC)
         if trace is not None:
-            trace.status = "failed"
-            trace.error_code = error.code
+            finish_model_trace(trace, status="failed", error_code=error.code)
         await session.commit()
         yield emit(
             "error",
@@ -406,8 +407,7 @@ async def stream_assistant_response(
         assistant_message.error_code = error.code
         assistant_message.completed_at = datetime.now(UTC)
         if trace is not None:
-            trace.status = "failed"
-            trace.error_code = error.code
+            finish_model_trace(trace, status="failed", error_code=error.code)
         await session.commit()
         yield emit(
             "error",

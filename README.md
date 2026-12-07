@@ -41,6 +41,10 @@ The project foundation includes:
 - Bounded Redis short-term memory with isolated conversation, workflow-state, and tool-result
   namespaces; PostgreSQL-safe fallback; relevance-aware conversation summaries and provenance;
   explicit user preferences; and observable retention cleanup.
+- Authorized dashboard and operational analytics for LLM usage, agent reliability, approval waits,
+  and privacy-safe RAG quality, with bounded date ranges and CSV export.
+- Durable owner-scoped reports generated from completed workflow state, immutable report versions,
+  structured quality/evidence metadata, and JSON export without repeating model or tool side effects.
 - PostgreSQL with pgvector and Redis services through Docker Compose.
 - Frontend and backend test scaffolding.
 
@@ -103,6 +107,12 @@ preferences remain in PostgreSQL. Users can inspect or regenerate summaries thro
 preferences through `/api/v1/memory/preferences`. Administrators can inspect the retention matrix
 and run dry-run or active cleanup through `/api/v1/memory/retention` and `/api/v1/memory/cleanup`;
 approval records are preserved.
+
+Authenticated users receive owner-scoped dashboard metrics through `GET /api/v1/analytics/overview`.
+Managers and administrators can inspect bounded operational analytics through `/llm-usage`,
+`/agents`, and `/rag`, and export aggregate CSV data through `/api/v1/analytics/export`. Reports can
+be generated from an authorized completed workflow with `POST /api/v1/reports`, then listed,
+inspected, or exported without rerunning the source workflow.
 
 ## Local development
 

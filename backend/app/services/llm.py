@@ -17,6 +17,22 @@ from app.llm.types import (
 from app.schemas.llm import ModelConfigurationUpdate
 
 
+def finish_model_trace(
+    trace: ModelTrace,
+    *,
+    status: str,
+    error_code: str | None = None,
+) -> None:
+    completed_at = datetime.now(UTC)
+    trace.status = status
+    trace.error_code = error_code
+    trace.completed_at = completed_at
+    trace.duration_ms = max(
+        0,
+        (completed_at - trace.created_at).total_seconds() * 1000,
+    )
+
+
 async def get_active_model_configuration(session: AsyncSession) -> ModelConfiguration:
     configuration = await session.scalar(
         select(ModelConfiguration).where(ModelConfiguration.is_active.is_(True))
@@ -108,17 +124,18 @@ async def execute_completion(
         usage=None,
         error_code=None,
         created_at=datetime.now(UTC),
+        completed_at=None,
+        duration_ms=None,
     )
     session.add(trace)
     await session.flush()
     try:
         response = await provider.complete(request, effective)
     except ProviderError as error:
-        trace.status = "failed"
-        trace.error_code = error.code
+        finish_model_trace(trace, status="failed", error_code=error.code)
         await session.commit()
         raise
-    trace.status = "completed"
+    finish_model_trace(trace, status="completed")
     trace.usage = response.usage.model_dump()
     await session.commit()
     await session.refresh(trace)

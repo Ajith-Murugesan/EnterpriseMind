@@ -38,9 +38,9 @@ const navigation: Array<{ label: string; items: NavigationItem[] }> = [
     label: 'Administration',
     items: [
       { label: 'Users & roles', path: '/admin/users', icon: 'users' },
-      { label: 'Models & prompts', path: '/admin/llm', icon: 'brain' },
+      { label: 'AI configuration', path: '/admin/llm', icon: 'brain' },
       { label: 'Tools & safety', path: '/admin/guardrails', icon: 'shield' },
-      { label: 'System settings', path: '/admin/system', icon: 'settings' },
+      { label: 'System', path: '/admin/system', icon: 'settings' },
     ],
   },
 ]
@@ -53,6 +53,12 @@ export function AppShell() {
   const hasPermission = useAuthStore((state) => state.hasPermission)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const canReviewApprovals = hasPermission('approval:review')
+  const initials = user?.full_name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join('') || 'EM'
   const pendingApprovals = useQuery({
     queryKey: ['approvals', 'pending'],
     queryFn: () => listApprovals('pending'),
@@ -108,7 +114,7 @@ export function AppShell() {
         </nav>
         <div className="sidebar-user">
           <NavLink to="/dashboard" className="user-identity">
-            <span className="avatar">AM</span>
+            <span className="avatar">{initials}</span>
             <span>
               <strong>{user?.full_name}</strong>
               <small>{user?.role.replace('_', ' ').toLowerCase()} workspace</small>

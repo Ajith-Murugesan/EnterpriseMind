@@ -3,32 +3,40 @@ import { Link } from 'react-router-dom'
 
 import { Icon, type IconName } from '../../components/common/Icon'
 import { getLiveness } from '../../services/health-service'
+import { getOverview } from '../analytics/analytics-service'
+import { useAuthStore } from '../auth/auth-store'
 
-const metrics: Array<{
-  label: string
-  value: string
-  icon: IconName
-  tone: string
-}> = [
-  { label: 'Questions answered', value: '148', icon: 'chat', tone: 'cyan' },
-  { label: 'Knowledge documents', value: '2,486', icon: 'documents', tone: 'violet' },
-  { label: 'Agent executions', value: '36', icon: 'agents', tone: 'lime' },
-  { label: 'Awaiting approval', value: '3', icon: 'approvals', tone: 'orange' },
-]
+const today = new Intl.DateTimeFormat(undefined, {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+}).format(new Date())
 
 export function DashboardPage() {
+  const user = useAuthStore((state) => state.user)
   const health = useQuery({
     queryKey: ['health', 'live'],
     queryFn: getLiveness,
     refetchInterval: 30_000,
   })
+  const overview = useQuery({
+    queryKey: ['analytics', 'overview'],
+    queryFn: getOverview,
+  })
+  const metrics: Array<{ label: string; value: number; icon: IconName; tone: string }> = [
+    { label: 'Questions answered', value: overview.data?.counts.questions ?? 0, icon: 'chat', tone: 'cyan' },
+    { label: 'Knowledge documents', value: overview.data?.counts.documents ?? 0, icon: 'documents', tone: 'violet' },
+    { label: 'Agent executions', value: overview.data?.counts.agent_executions ?? 0, icon: 'agents', tone: 'lime' },
+    { label: 'Awaiting approval', value: overview.data?.counts.pending_approvals ?? 0, icon: 'approvals', tone: 'orange' },
+  ]
+  const firstName = user?.full_name.split(' ')[0] ?? 'there'
 
   return (
     <div className="page">
       <header className="page-header">
         <div>
-          <div className="page-kicker">Monday, 7 December</div>
-          <h1>Good morning, Ajith</h1>
+          <div className="page-kicker">{today}</div>
+          <h1>Good morning, {firstName}</h1>
           <p>Here is what your enterprise intelligence workspace is working on.</p>
         </div>
         <div className="page-actions">
@@ -46,7 +54,7 @@ export function DashboardPage() {
           <span>Enterprise pulse</span>
           <h2>Knowledge that moves at the speed of your decisions.</h2>
           <p>
-            Three agent workflows are active, with one customer resolution waiting for approval.
+            {overview.data?.inclusion ?? 'Your authorized workspace activity is summarized here.'}
           </p>
           <div className="hero-actions">
             <Link className="accent-button" to="/approvals">
@@ -78,7 +86,7 @@ export function DashboardPage() {
         {metrics.map((metric) => (
           <article className={`metric-card metric-card--${metric.tone}`} key={metric.label}>
             <Icon name={metric.icon} />
-            <strong>{metric.value}</strong>
+            <strong>{metric.value.toLocaleString()}</strong>
             <span>{metric.label}</span>
           </article>
         ))}
@@ -107,40 +115,36 @@ export function DashboardPage() {
             <h2>Recent activity</h2>
             <Link to="/agents">View all</Link>
           </header>
-          {[
-            ['Customer complaint resolution completed', 'Report RPT-218 • 12 minutes ago'],
-            ['Refund & Returns Policy reprocessed', 'Knowledge Base • 38 minutes ago'],
-            ['Order investigation is running', 'Execution RUN-2841 • 2 of 4 agents finished'],
-            ['Customer email draft needs review', 'Requested by Support Agent • 1 hour ago'],
-          ].map(([title, detail]) => (
-            <div className="activity-row" key={title}>
+          {overview.data?.recent_activity.map((activity) => (
+            <Link className="activity-row" to={activity.href} key={`${activity.kind}-${activity.id}`}>
               <span className="activity-icon">
-                <Icon name="reports" />
+                <Icon name={activity.kind === 'report' ? 'reports' : 'agents'} />
               </span>
               <span>
-                <strong>{title}</strong>
-                <small>{detail}</small>
+                <strong>{activity.title}</strong>
+                <small>{activity.detail} · {new Date(activity.occurred_at).toLocaleString()}</small>
               </span>
-            </div>
+            </Link>
           ))}
+          {!overview.data?.recent_activity.length ? <p className="empty-copy">Your recent activity will appear here.</p> : null}
         </article>
         <article className="content-card">
           <header>
             <h2>System confidence</h2>
-            <span className="status-pill">Healthy</span>
+            <span className="status-pill">Measured</span>
           </header>
           <div className="confidence">
-            <strong>94.8%</strong>
-            <span>Answer groundedness</span>
+            <strong>Live</strong>
+            <span>Authorized metrics only</span>
             <div>
-              <i />
+              <i style={{ width: '100%' }} />
             </div>
           </div>
           <div className="confidence">
-            <strong>89.3%</strong>
-            <span>Retrieval relevance</span>
+            <strong>{overview.data?.counts.reports ?? 0}</strong>
+            <span>Reports generated in this range</span>
             <div>
-              <i style={{ width: '89.3%' }} />
+              <i style={{ width: overview.data?.counts.reports ? '100%' : '0%' }} />
             </div>
           </div>
           <Link className="secondary-button analytics-link" to="/analytics">

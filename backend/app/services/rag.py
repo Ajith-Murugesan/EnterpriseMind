@@ -37,7 +37,7 @@ from app.services.document_access import (
     accessible_documents,
 )
 from app.services.guardrails import enforce_input, enforce_output
-from app.services.llm import resolve_active_execution
+from app.services.llm import finish_model_trace, resolve_active_execution
 from app.services.search import search_authorized_chunks
 
 logger = logging.getLogger(__name__)
@@ -160,6 +160,8 @@ async def execute_grounded_query(
         usage=None,
         error_code=None,
         created_at=datetime.now(UTC),
+        completed_at=None,
+        duration_ms=None,
     )
     session.add(trace)
     await session.flush()
@@ -172,8 +174,7 @@ async def execute_grounded_query(
             repair_attempts=settings.structured_repair_attempts,
         )
     except ProviderError as error:
-        trace.status = "failed"
-        trace.error_code = error.code
+        finish_model_trace(trace, status="failed", error_code=error.code)
         await session.commit()
         return _record_outcome(
             _safe_outcome(
@@ -185,7 +186,7 @@ async def execute_grounded_query(
         )
 
     if not generated.supported or not generated.citation_ids:
-        trace.status = "completed"
+        finish_model_trace(trace, status="completed")
         await session.commit()
         return _record_outcome(
             _safe_outcome(
@@ -200,8 +201,11 @@ async def execute_grounded_query(
 
     citations = validate_citations(generated.citation_ids, evidence)
     if citations is None:
-        trace.status = "failed"
-        trace.error_code = "citation_validation_failed"
+        finish_model_trace(
+            trace,
+            status="failed",
+            error_code="citation_validation_failed",
+        )
         await session.commit()
         return _record_outcome(
             _safe_outcome(
@@ -221,8 +225,11 @@ async def execute_grounded_query(
             trace_id=trace.id,
         )
     except AppError:
-        trace.status = "failed"
-        trace.error_code = "output_guardrail_blocked"
+        finish_model_trace(
+            trace,
+            status="failed",
+            error_code="output_guardrail_blocked",
+        )
         await session.commit()
         return _record_outcome(
             _safe_outcome(
@@ -234,7 +241,7 @@ async def execute_grounded_query(
             started_at=started_at,
         )
 
-    trace.status = "completed"
+    finish_model_trace(trace, status="completed")
     await session.commit()
     return _record_outcome(
         RagQueryResponse(
