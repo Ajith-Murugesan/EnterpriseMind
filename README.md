@@ -15,6 +15,8 @@ The project foundation includes:
   sessions, logout revocation, and server-enforced permission dependencies.
 - Provider-neutral LLM contracts with deterministic local and Groq adapters, model allowlisting,
   immutable versioned prompts, structured-output validation, and model execution traces.
+- Persistent owner-scoped conversations with ordered messages, token-aware context summaries,
+  idempotent SSE streaming, cancellation, retry, archive, restore, and retention-aware deletion.
 - PostgreSQL with pgvector and Redis services through Docker Compose.
 - Frontend and backend test scaffolding.
 

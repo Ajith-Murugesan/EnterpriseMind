@@ -38,6 +38,10 @@ class Settings(BaseSettings):
     llm_timeout_seconds: float = Field(default=30, gt=0, le=300)
     llm_max_retries: int = Field(default=2, ge=0, le=5)
     structured_repair_attempts: int = Field(default=1, ge=0, le=2)
+    conversation_soft_delete: bool = True
+    conversation_page_size: int = Field(default=25, ge=1, le=100)
+    conversation_context_tokens: int = Field(default=3000, ge=256, le=30000)
+    conversation_summary_tokens: int = Field(default=500, ge=64, le=4000)
 
     @model_validator(mode="after")
     def validate_llm_configuration(self) -> "Settings":

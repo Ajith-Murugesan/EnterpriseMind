@@ -7,7 +7,13 @@ from app.core.config import get_settings
 from app.core.errors import AppError
 from app.db.models import ModelConfiguration, ModelTrace
 from app.llm.factory import create_provider, resolve_model_settings
-from app.llm.types import CompletionRequest, CompletionResponse, ProviderError
+from app.llm.types import (
+    CompletionRequest,
+    CompletionResponse,
+    EffectiveModelSettings,
+    LLMProvider,
+    ProviderError,
+)
 from app.schemas.llm import ModelConfigurationUpdate
 
 
@@ -57,14 +63,10 @@ async def replace_model_configuration(
     return configuration
 
 
-async def execute_completion(
+async def resolve_active_execution(
     session: AsyncSession,
-    *,
     request: CompletionRequest,
-    user_id: str,
-    prompt_name: str | None = None,
-    prompt_version: int | None = None,
-) -> tuple[ModelTrace, CompletionResponse]:
+) -> tuple[LLMProvider, EffectiveModelSettings]:
     configuration = await get_active_model_configuration(session)
     app_settings = get_settings().model_copy(
         update={
@@ -83,7 +85,18 @@ async def execute_completion(
         requested_max_tokens=request.max_tokens,
         settings=app_settings,
     )
-    provider = create_provider(app_settings)
+    return create_provider(app_settings), effective
+
+
+async def execute_completion(
+    session: AsyncSession,
+    *,
+    request: CompletionRequest,
+    user_id: str,
+    prompt_name: str | None = None,
+    prompt_version: int | None = None,
+) -> tuple[ModelTrace, CompletionResponse]:
+    provider, effective = await resolve_active_execution(session, request)
     trace = ModelTrace(
         user_id=user_id,
         provider=effective.provider,

@@ -1,4 +1,5 @@
 from collections.abc import AsyncIterator
+from datetime import UTC, datetime
 
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
@@ -6,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 from app.core.permissions import ROLE_PERMISSIONS, PermissionCode
 from app.db.base import Base
-from app.db.models import ModelConfiguration, Permission, Role
+from app.db.models import ModelConfiguration, Permission, PromptVersion, Role
 from app.db.session import get_session
 from app.main import app
 
@@ -42,6 +43,21 @@ async def session_factory() -> AsyncIterator[async_sessionmaker[AsyncSession]]:
                 max_retries=2,
                 is_active=True,
                 created_by_id=None,
+            )
+        )
+        session.add(
+            PromptVersion(
+                name="system",
+                environment="development",
+                version=1,
+                template=(
+                    "You are EnterpriseMind, a secure enterprise knowledge and operations "
+                    "assistant."
+                ),
+                required_variables=[],
+                is_active=True,
+                created_by_id=None,
+                created_at=datetime.now(UTC),
             )
         )
         await session.commit()

@@ -1,13 +1,13 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 
 import { AppShell } from '../components/layout/AppShell'
-import { LlmAdminPage } from '../features/admin/llm/LlmAdminPage'
 import { LoginPage } from '../features/auth/LoginPage'
 import { PermissionRoute } from '../features/auth/PermissionRoute'
 import { ProtectedRoute } from '../features/auth/ProtectedRoute'
 import { RegisterPage } from '../features/auth/RegisterPage'
 import { DashboardPage } from '../features/dashboard/DashboardPage'
 import { ModulePlaceholderPage } from '../features/shared/ModulePlaceholderPage'
+import { LazyChatPage, LazyLlmAdminPage, LazyRoute } from './LazyRoutes'
 
 export const router = createBrowserRouter([
   {
@@ -28,12 +28,11 @@ export const router = createBrowserRouter([
           { index: true, element: <Navigate to="/dashboard" replace /> },
           { path: 'dashboard', element: <DashboardPage /> },
           {
-            path: 'chat',
+            path: 'chat/:conversationId?',
             element: (
-              <ModulePlaceholderPage
-                title="AI Assistant"
-                description="Conversational AI, streaming, and grounded enterprise responses."
-              />
+              <LazyRoute>
+                <LazyChatPage />
+              </LazyRoute>
             ),
           },
           {
@@ -94,7 +93,9 @@ export const router = createBrowserRouter([
             path: 'admin/llm',
             element: (
               <PermissionRoute permission="admin:manage">
-                <LlmAdminPage />
+                <LazyRoute>
+                  <LazyLlmAdminPage />
+                </LazyRoute>
               </PermissionRoute>
             ),
           },

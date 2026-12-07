@@ -21,6 +21,10 @@ export function setAccessToken(token: string | null) {
   accessToken = token
 }
 
+export function getAccessToken() {
+  return accessToken
+}
+
 export function setSessionListener(listener: (session: SessionResponse | null) => void) {
   sessionListener = listener
 }
