@@ -32,11 +32,11 @@ export function DashboardPage() {
           <p>Here is what your enterprise intelligence workspace is working on.</p>
         </div>
         <div className="page-actions">
-          <Link className="secondary-button" to="/documents">
-            Add knowledge
+          <Link className="secondary-button" to="/documents/upload">
+            <Icon name="upload" /> Add knowledge
           </Link>
           <Link className="primary-button" to="/chat">
-            Ask EnterpriseMind
+            <Icon name="plus" /> Ask EnterpriseMind
           </Link>
         </div>
       </header>
@@ -48,11 +48,20 @@ export function DashboardPage() {
           <p>
             Three agent workflows are active, with one customer resolution waiting for approval.
           </p>
-          <Link className="accent-button" to="/approvals">
-            Review approvals
-          </Link>
+          <div className="hero-actions">
+            <Link className="accent-button" to="/approvals">
+              Review approvals <Icon name="arrow" />
+            </Link>
+            <Link className="hero-link" to="/agents">View live activity</Link>
+          </div>
         </div>
-        <Icon name="brain" />
+        <div className="mind-map">
+          <span className="mind-core"><Icon name="brain" /></span>
+          <span><Icon name="documents" /></span>
+          <span><Icon name="agents" /></span>
+          <span><Icon name="reports" /></span>
+          <span><Icon name="approvals" /></span>
+        </div>
       </section>
 
       <div className="section-heading">
@@ -75,6 +84,23 @@ export function DashboardPage() {
         ))}
       </section>
 
+      <div className="section-heading">
+        <h2>Start something useful</h2>
+      </div>
+      <section className="quick-action-grid">
+        {[
+          ['chat', 'Ask a question', 'Get a cited answer from enterprise knowledge.', '/chat'],
+          ['upload', 'Add documents', 'Expand the shared source of truth.', '/documents/upload'],
+          ['agents', 'Run a workflow', 'Coordinate specialist agents on complex work.', '/agents'],
+          ['reports', 'Create a report', 'Turn investigation results into action.', '/reports'],
+        ].map(([icon, title, detail, path]) => (
+          <Link className="quick-action" to={path} key={title}>
+            <span><Icon name={icon as IconName} /></span>
+            <div><h3>{title}</h3><p>{detail}</p></div>
+          </Link>
+        ))}
+      </section>
+
       <section className="content-grid">
         <article className="content-card">
           <header>
@@ -85,6 +111,7 @@ export function DashboardPage() {
             ['Customer complaint resolution completed', 'Report RPT-218 • 12 minutes ago'],
             ['Refund & Returns Policy reprocessed', 'Knowledge Base • 38 minutes ago'],
             ['Order investigation is running', 'Execution RUN-2841 • 2 of 4 agents finished'],
+            ['Customer email draft needs review', 'Requested by Support Agent • 1 hour ago'],
           ].map(([title, detail]) => (
             <div className="activity-row" key={title}>
               <span className="activity-icon">
@@ -116,6 +143,9 @@ export function DashboardPage() {
               <i style={{ width: '89.3%' }} />
             </div>
           </div>
+          <Link className="secondary-button analytics-link" to="/analytics">
+            Open analytics
+          </Link>
         </article>
       </section>
     </div>

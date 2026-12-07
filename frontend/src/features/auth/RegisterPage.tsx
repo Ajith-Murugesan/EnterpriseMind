@@ -10,7 +10,8 @@ import { register as registerAccount } from './auth-service'
 import type { ApiProblem } from './auth-types'
 
 const registrationSchema = z.object({
-  full_name: z.string().trim().min(2, 'Enter your full name.').max(120),
+  first_name: z.string().trim().min(1, 'Enter your first name.').max(60),
+  last_name: z.string().trim().min(1, 'Enter your last name.').max(60),
   email: z.email('Enter a valid work email.'),
   password: z
     .string()
@@ -34,7 +35,11 @@ export function RegisterPage() {
 
   const submit = handleSubmit(async (values) => {
     try {
-      await registerAccount(values)
+      await registerAccount({
+        full_name: `${values.first_name} ${values.last_name}`,
+        email: values.email,
+        password: values.password,
+      })
       setCreated(true)
     } catch (error) {
       const detail = axios.isAxiosError<ApiProblem>(error)
@@ -51,9 +56,9 @@ export function RegisterPage() {
           <BrandMark />
           <strong>EnterpriseMind</strong>
         </Link>
-        <div className="page-kicker">Join your workspace</div>
+        <div className="page-kicker">Start intelligently</div>
         <h1>Create your account</h1>
-        <p>Use your work identity and a strong password to get started.</p>
+        <p>Join your organization's secure AI operations workspace.</p>
         {created ? (
           <div className="account-created">
             <strong>Account created</strong>
@@ -64,21 +69,43 @@ export function RegisterPage() {
           </div>
         ) : (
           <form onSubmit={submit}>
-            <label>
-              Full name
-              <input autoComplete="name" {...register('full_name')} />
-              {errors.full_name ? (
-                <small className="field-error">{errors.full_name.message}</small>
-              ) : null}
-            </label>
+            <div className="auth-name-row">
+              <label>
+                First name
+                <input autoComplete="given-name" {...register('first_name')} />
+                {errors.first_name ? (
+                  <small className="field-error">{errors.first_name.message}</small>
+                ) : null}
+              </label>
+              <label>
+                Last name
+                <input autoComplete="family-name" {...register('last_name')} />
+                {errors.last_name ? (
+                  <small className="field-error">{errors.last_name.message}</small>
+                ) : null}
+              </label>
+            </div>
             <label>
               Work email
-              <input type="email" autoComplete="email" {...register('email')} />
+              <input
+                type="email"
+                autoComplete="email"
+                placeholder="you@company.com"
+                {...register('email')}
+              />
               {errors.email ? <small className="field-error">{errors.email.message}</small> : null}
             </label>
             <label>
               Password
-              <input type="password" autoComplete="new-password" {...register('password')} />
+              <input
+                type="password"
+                autoComplete="new-password"
+                placeholder="Minimum 12 characters"
+                {...register('password')}
+              />
+              <small className="field-help">
+                Use 12+ characters with uppercase, number, and symbol.
+              </small>
               {errors.password ? (
                 <small className="field-error">{errors.password.message}</small>
               ) : null}
@@ -100,6 +127,11 @@ export function RegisterPage() {
             Your enterprise context stays <em>under control.</em>
           </h2>
           <p>Least-privilege access, traceable operations, and human-controlled decisions.</p>
+          <div className="auth-proof">
+            <div><strong>99.2%</strong><small>Citation coverage</small></div>
+            <div><strong>4.8×</strong><small>Faster resolution</small></div>
+            <div><strong>100%</strong><small>Audited actions</small></div>
+          </div>
         </div>
       </aside>
     </main>

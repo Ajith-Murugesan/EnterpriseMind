@@ -7,7 +7,14 @@ import { ProtectedRoute } from '../features/auth/ProtectedRoute'
 import { RegisterPage } from '../features/auth/RegisterPage'
 import { DashboardPage } from '../features/dashboard/DashboardPage'
 import { ModulePlaceholderPage } from '../features/shared/ModulePlaceholderPage'
-import { LazyChatPage, LazyLlmAdminPage, LazyRoute } from './LazyRoutes'
+import {
+  LazyChatPage,
+  LazyDocumentDetailPage,
+  LazyDocumentsPage,
+  LazyDocumentUploadPage,
+  LazyLlmAdminPage,
+  LazyRoute,
+} from './LazyRoutes'
 
 export const router = createBrowserRouter([
   {
@@ -47,10 +54,31 @@ export const router = createBrowserRouter([
           {
             path: 'documents',
             element: (
-              <ModulePlaceholderPage
-                title="Documents"
-                description="Upload, process, and manage enterprise knowledge sources."
-              />
+              <PermissionRoute permission="document:read">
+                <LazyRoute>
+                  <LazyDocumentsPage />
+                </LazyRoute>
+              </PermissionRoute>
+            ),
+          },
+          {
+            path: 'documents/upload',
+            element: (
+              <PermissionRoute permission="document:manage">
+                <LazyRoute>
+                  <LazyDocumentUploadPage />
+                </LazyRoute>
+              </PermissionRoute>
+            ),
+          },
+          {
+            path: 'documents/:documentId',
+            element: (
+              <PermissionRoute permission="document:read">
+                <LazyRoute>
+                  <LazyDocumentDetailPage />
+                </LazyRoute>
+              </PermissionRoute>
             ),
           },
           {

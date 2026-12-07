@@ -8,6 +8,21 @@ const LlmAdminPage = lazy(() =>
     default: module.LlmAdminPage,
   })),
 )
+const DocumentsPage = lazy(() =>
+  import('../features/documents/DocumentsPage').then((module) => ({
+    default: module.DocumentsPage,
+  })),
+)
+const DocumentUploadPage = lazy(() =>
+  import('../features/documents/DocumentUploadPage').then((module) => ({
+    default: module.DocumentUploadPage,
+  })),
+)
+const DocumentDetailPage = lazy(() =>
+  import('../features/documents/DocumentDetailPage').then((module) => ({
+    default: module.DocumentDetailPage,
+  })),
+)
 
 export function LazyRoute({ children }: PropsWithChildren) {
   return (
@@ -23,4 +38,16 @@ export function LazyChatPage() {
 
 export function LazyLlmAdminPage() {
   return <LlmAdminPage />
+}
+
+export function LazyDocumentsPage() {
+  return <DocumentsPage />
+}
+
+export function LazyDocumentUploadPage() {
+  return <DocumentUploadPage />
+}
+
+export function LazyDocumentDetailPage() {
+  return <DocumentDetailPage />
 }

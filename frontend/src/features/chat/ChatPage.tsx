@@ -3,6 +3,7 @@ import { useRef, useState, type FormEvent } from 'react'
 import ReactMarkdown from 'react-markdown'
 import { useNavigate, useParams } from 'react-router-dom'
 
+import { Icon } from '../../components/common/Icon'
 import {
   archiveConversation,
   cancelResponse,
@@ -188,6 +189,7 @@ export function ChatPage() {
                 <small>{conversation.data.status} · EnterpriseMind model platform</small>
               </div>
               <div>
+                <span className="grounded-chip"><Icon name="shield" /> Model response</span>
                 <button type="button" onClick={rename}>Rename</button>
                 <button type="button" onClick={() => void archive()}>
                   {conversation.data.status === 'archived' ? 'Restore' : 'Archive'}
@@ -246,41 +248,46 @@ export function ChatPage() {
               ) : null}
             </div>
             <form className="chat-composer" onSubmit={submit}>
-              <textarea
-                value={input}
-                onChange={(event) => setInput(event.target.value)}
-                placeholder={
-                  conversation.data.status === 'archived'
-                    ? 'Restore this conversation to continue'
-                    : 'Ask EnterpriseMind…'
-                }
-                disabled={conversation.data.status === 'archived' || isStreaming}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter' && !event.shiftKey) {
-                    event.preventDefault()
-                    event.currentTarget.form?.requestSubmit()
+              <div className="composer-box">
+                <textarea
+                  value={input}
+                  onChange={(event) => setInput(event.target.value)}
+                  placeholder={
+                    conversation.data.status === 'archived'
+                      ? 'Restore this conversation to continue'
+                      : 'Ask a follow-up or start a task…'
                   }
-                }}
-              />
-              {isStreaming ? (
-                <button
-                  type="button"
-                  className="secondary-button"
-                  onClick={() => {
-                    if (conversationId && streamingMessageId) {
-                      void cancelResponse(conversationId, streamingMessageId)
-                    } else {
-                      abortController.current?.abort()
+                  disabled={conversation.data.status === 'archived' || isStreaming}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' && !event.shiftKey) {
+                      event.preventDefault()
+                      event.currentTarget.form?.requestSubmit()
                     }
                   }}
-                >
-                  Stop
-                </button>
-              ) : (
-                <button className="primary-button" type="submit" disabled={!input.trim()}>
-                  Send
-                </button>
-              )}
+                />
+                <div className="composer-actions">
+                  <span className="knowledge-chip"><Icon name="knowledge" /> Enterprise knowledge</span>
+                  {isStreaming ? (
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      onClick={() => {
+                        if (conversationId && streamingMessageId) {
+                          void cancelResponse(conversationId, streamingMessageId)
+                        } else {
+                          abortController.current?.abort()
+                        }
+                      }}
+                    >
+                      Stop
+                    </button>
+                  ) : (
+                    <button className="accent-button send-button" type="submit" disabled={!input.trim()}>
+                      Send
+                    </button>
+                  )}
+                </div>
+              </div>
             </form>
           </>
         ) : (
@@ -294,6 +301,21 @@ export function ChatPage() {
           </div>
         )}
       </section>
+      <aside className="chat-evidence-panel">
+        <header>
+          <h2>Sources & evidence</h2>
+          <p>Authorized passages used by grounded responses</p>
+        </header>
+        <div className="chat-evidence-empty">
+          <Icon name="documents" />
+          <strong>No evidence retrieved yet</strong>
+          <p>Document citations will appear here when knowledge retrieval is enabled.</p>
+        </div>
+        <div className="document-notice">
+          <Icon name="shield" />
+          <span>Answers are restricted to sources you are authorized to access.</span>
+        </div>
+      </aside>
     </div>
   )
 }

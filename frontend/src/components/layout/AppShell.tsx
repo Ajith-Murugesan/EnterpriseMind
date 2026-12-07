@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 
 import { BrandMark } from '../common/BrandMark'
@@ -46,13 +47,24 @@ export function AppShell() {
   const user = useAuthStore((state) => state.user)
   const logout = useAuthStore((state) => state.logout)
   const hasPermission = useAuthStore((state) => state.hasPermission)
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const currentLabel =
     navigation.flatMap((group) => group.items).find((item) => location.pathname.startsWith(item.path))
       ?.label ?? 'Workspace'
+  const currentSection = location.pathname.startsWith('/documents') ||
+    location.pathname.startsWith('/knowledge')
+    ? 'Knowledge'
+    : location.pathname.startsWith('/admin')
+      ? 'Administration'
+      : ['/agents', '/approvals', '/reports', '/analytics'].some((path) =>
+          location.pathname.startsWith(path),
+        )
+        ? 'Operations'
+        : 'Workspace'
 
   return (
-    <div className="app-shell">
-      <aside className="sidebar">
+    <div className={`app-shell${mobileMenuOpen ? ' menu-open' : ''}`}>
+      <aside className={`sidebar${mobileMenuOpen ? ' open' : ''}`}>
         <NavLink className="sidebar-brand" to="/dashboard">
           <BrandMark />
           <span>
@@ -71,6 +83,7 @@ export function AppShell() {
                     className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
                     key={item.path}
                     to={item.path}
+                    onClick={() => setMobileMenuOpen(false)}
                   >
                     <Icon name={item.icon} />
                     <span>{item.label}</span>
@@ -99,10 +112,24 @@ export function AppShell() {
           </button>
         </div>
       </aside>
+      <button
+        className="mobile-overlay"
+        type="button"
+        aria-label="Close navigation"
+        onClick={() => setMobileMenuOpen(false)}
+      />
       <div className="main-shell">
         <header className="topbar">
-          <div>
-            <span>Workspace</span>
+          <button
+            type="button"
+            className="icon-button mobile-menu"
+            aria-label="Open navigation"
+            onClick={() => setMobileMenuOpen(true)}
+          >
+            <Icon name="menu" />
+          </button>
+          <div className="breadcrumbs">
+            <span>{currentSection}</span>
             <strong>{currentLabel}</strong>
           </div>
           <div className="topbar-actions">

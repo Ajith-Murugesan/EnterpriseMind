@@ -23,7 +23,8 @@ from app.db.base import Base, TimestampMixin
 role_permissions = Table(
     "role_permissions",
     Base.metadata,
-    Column("role_id", String(36), ForeignKey("roles.id", ondelete="CASCADE"), primary_key=True),
+    Column("role_id", String(36), ForeignKey(
+        "roles.id", ondelete="CASCADE"), primary_key=True),
     Column(
         "permission_id",
         String(36),
@@ -36,7 +37,8 @@ role_permissions = Table(
 class Permission(Base):
     __tablename__ = "permissions"
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     code: Mapped[str] = mapped_column(String(100), unique=True, index=True)
     description: Mapped[str] = mapped_column(String(255))
 
@@ -44,7 +46,8 @@ class Permission(Base):
 class Role(Base):
     __tablename__ = "roles"
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     name: Mapped[str] = mapped_column(String(50), unique=True, index=True)
     description: Mapped[str] = mapped_column(String(255))
     permissions: Mapped[list[Permission]] = relationship(
@@ -56,11 +59,13 @@ class Role(Base):
 class User(TimestampMixin, Base):
     __tablename__ = "users"
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     full_name: Mapped[str] = mapped_column(String(120))
     email: Mapped[str] = mapped_column(String(320), unique=True, index=True)
     password_hash: Mapped[str] = mapped_column(String(255))
-    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, default=True, nullable=False)
     role_id: Mapped[str] = mapped_column(ForeignKey("roles.id"))
     role: Mapped[Role] = relationship(lazy="selectin")
     refresh_sessions: Mapped[list["RefreshSession"]] = relationship(
@@ -72,16 +77,20 @@ class User(TimestampMixin, Base):
 class RefreshSession(Base):
     __tablename__ = "refresh_sessions"
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     family_id: Mapped[str] = mapped_column(String(36), index=True)
-    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey(
+        "users.id", ondelete="CASCADE"), index=True)
     token_hash: Mapped[str] = mapped_column(String(64), unique=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    revoked_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True))
     user_agent: Mapped[str | None] = mapped_column(String(500))
     ip_address: Mapped[str | None] = mapped_column(String(45))
-    user: Mapped[User] = relationship(back_populates="refresh_sessions", lazy="selectin")
+    user: Mapped[User] = relationship(
+        back_populates="refresh_sessions", lazy="selectin")
 
 
 class ModelConfiguration(TimestampMixin, Base):
@@ -95,7 +104,8 @@ class ModelConfiguration(TimestampMixin, Base):
         ).ddl_if(dialect="postgresql"),
     )
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     provider: Mapped[str] = mapped_column(String(30))
     default_model: Mapped[str] = mapped_column(String(120))
     allowed_models: Mapped[list[str]] = mapped_column(JSON)
@@ -103,8 +113,10 @@ class ModelConfiguration(TimestampMixin, Base):
     max_tokens: Mapped[int] = mapped_column(Integer)
     timeout_seconds: Mapped[float] = mapped_column(Float)
     max_retries: Mapped[int] = mapped_column(Integer)
-    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
-    created_by_id: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, default=True, nullable=False)
+    created_by_id: Mapped[str | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"))
 
 
 class PromptVersion(Base):
@@ -125,22 +137,27 @@ class PromptVersion(Base):
         ).ddl_if(dialect="postgresql"),
     )
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     name: Mapped[str] = mapped_column(String(100), index=True)
     environment: Mapped[str] = mapped_column(String(30), index=True)
     version: Mapped[int] = mapped_column(Integer)
     template: Mapped[str] = mapped_column(Text)
     required_variables: Mapped[list[str]] = mapped_column(JSON)
-    is_active: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    created_by_id: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, default=False, nullable=False)
+    created_by_id: Mapped[str | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
 class ModelTrace(Base):
     __tablename__ = "model_traces"
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
-    user_id: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    user_id: Mapped[str | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"))
     provider: Mapped[str] = mapped_column(String(30))
     model: Mapped[str] = mapped_column(String(120))
     prompt_name: Mapped[str | None] = mapped_column(String(100))
@@ -155,11 +172,15 @@ class ModelTrace(Base):
 class Conversation(TimestampMixin, Base):
     __tablename__ = "conversations"
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
-    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    user_id: Mapped[str] = mapped_column(ForeignKey(
+        "users.id", ondelete="CASCADE"), index=True)
     title: Mapped[str] = mapped_column(String(160), default="New conversation")
-    status: Mapped[str] = mapped_column(String(20), default="active", index=True)
-    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    status: Mapped[str] = mapped_column(
+        String(20), default="active", index=True)
+    deleted_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True))
     messages: Mapped[list["Message"]] = relationship(
         back_populates="conversation",
         cascade="all, delete-orphan",
@@ -186,7 +207,8 @@ class Message(Base):
         ),
     )
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     conversation_id: Mapped[str] = mapped_column(
         ForeignKey("conversations.id", ondelete="CASCADE"),
         index=True,
@@ -208,8 +230,10 @@ class Message(Base):
     )
     error_code: Mapped[str | None] = mapped_column(String(100))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    conversation: Mapped[Conversation] = relationship(back_populates="messages")
+    completed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True))
+    conversation: Mapped[Conversation] = relationship(
+        back_populates="messages")
 
 
 class ConversationSummary(Base):
@@ -222,7 +246,8 @@ class ConversationSummary(Base):
         ),
     )
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     conversation_id: Mapped[str] = mapped_column(
         ForeignKey("conversations.id", ondelete="CASCADE"),
         index=True,
@@ -231,7 +256,189 @@ class ConversationSummary(Base):
     source_end_sequence: Mapped[int] = mapped_column(Integer)
     content: Mapped[str] = mapped_column(Text)
     token_estimate: Mapped[int] = mapped_column(Integer)
-    prompt_name: Mapped[str] = mapped_column(String(100), default="conversation-summary")
+    prompt_name: Mapped[str] = mapped_column(
+        String(100), default="conversation-summary")
     prompt_version: Mapped[int] = mapped_column(Integer, default=1)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    conversation: Mapped[Conversation] = relationship(back_populates="summaries")
+    conversation: Mapped[Conversation] = relationship(
+        back_populates="summaries")
+
+
+class DocumentCollection(TimestampMixin, Base):
+    __tablename__ = "document_collections"
+    __table_args__ = (
+        UniqueConstraint(
+            "owner_id",
+            "name",
+            name="uq_document_collections_owner_name",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    owner_id: Mapped[str] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(160))
+    description: Mapped[str] = mapped_column(String(500), default="")
+    documents: Mapped[list["Document"]] = relationship(
+        back_populates="collection")
+    access_entries: Mapped[list["CollectionAccess"]] = relationship(
+        back_populates="collection",
+        cascade="all, delete-orphan",
+    )
+
+
+class CollectionAccess(Base):
+    __tablename__ = "collection_access"
+    __table_args__ = (
+        UniqueConstraint(
+            "collection_id",
+            "user_id",
+            name="uq_collection_access_collection_user",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    collection_id: Mapped[str] = mapped_column(
+        ForeignKey("document_collections.id", ondelete="CASCADE"),
+        index=True,
+    )
+    user_id: Mapped[str] = mapped_column(ForeignKey(
+        "users.id", ondelete="CASCADE"), index=True)
+    permission: Mapped[str] = mapped_column(String(20), default="read")
+    granted_by_user_id: Mapped[str] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE")
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    collection: Mapped[DocumentCollection] = relationship(
+        back_populates="access_entries")
+
+
+class Document(TimestampMixin, Base):
+    __tablename__ = "documents"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    owner_id: Mapped[str] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    collection_id: Mapped[str | None] = mapped_column(
+        ForeignKey("document_collections.id", ondelete="SET NULL"),
+        index=True,
+    )
+    filename: Mapped[str] = mapped_column(String(255))
+    extension: Mapped[str] = mapped_column(String(10))
+    detected_mime_type: Mapped[str] = mapped_column(String(120))
+    storage_key: Mapped[str] = mapped_column(String(500), unique=True)
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    checksum_sha256: Mapped[str] = mapped_column(String(64), index=True)
+    status: Mapped[str] = mapped_column(String(20), index=True)
+    active_attempt_id: Mapped[str | None] = mapped_column(
+        ForeignKey(
+            "document_processing_attempts.id",
+            ondelete="SET NULL",
+            use_alter=True,
+            name="fk_documents_active_attempt_id",
+        ),
+    )
+    replaces_document_id: Mapped[str | None] = mapped_column(
+        ForeignKey("documents.id", ondelete="SET NULL")
+    )
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    deleted_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True))
+    collection: Mapped[DocumentCollection | None] = relationship(
+        back_populates="documents")
+    attempts: Mapped[list["DocumentProcessingAttempt"]] = relationship(
+        back_populates="document",
+        cascade="all, delete-orphan",
+        foreign_keys="DocumentProcessingAttempt.document_id",
+    )
+
+
+class DocumentProcessingAttempt(Base):
+    __tablename__ = "document_processing_attempts"
+    __table_args__ = (
+        UniqueConstraint(
+            "document_id",
+            "attempt_number",
+            name="uq_document_processing_attempt_number",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    document_id: Mapped[str] = mapped_column(
+        ForeignKey("documents.id", ondelete="CASCADE"),
+        index=True,
+    )
+    attempt_number: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(20), index=True)
+    extracted_text: Mapped[str] = mapped_column(Text, default="")
+    extraction_metadata: Mapped[dict[str, object]
+                                ] = mapped_column(JSON, default=dict)
+    chunk_count: Mapped[int] = mapped_column(Integer, default=0)
+    error_code: Mapped[str | None] = mapped_column(String(100))
+    error_detail: Mapped[str | None] = mapped_column(String(500))
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    completed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True))
+    document: Mapped[Document] = relationship(
+        back_populates="attempts",
+        foreign_keys=[document_id],
+    )
+    chunks: Mapped[list["DocumentChunk"]] = relationship(
+        back_populates="attempt",
+        cascade="all, delete-orphan",
+    )
+
+
+class DocumentChunk(Base):
+    __tablename__ = "document_chunks"
+    __table_args__ = (
+        UniqueConstraint(
+            "attempt_id",
+            "chunk_index",
+            name="uq_document_chunks_attempt_index",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    document_id: Mapped[str] = mapped_column(
+        ForeignKey("documents.id", ondelete="CASCADE"),
+        index=True,
+    )
+    attempt_id: Mapped[str] = mapped_column(
+        ForeignKey("document_processing_attempts.id", ondelete="CASCADE"),
+        index=True,
+    )
+    chunk_index: Mapped[int] = mapped_column(Integer)
+    content: Mapped[str] = mapped_column(Text)
+    page_number: Mapped[int | None] = mapped_column(Integer)
+    section: Mapped[str | None] = mapped_column(String(255))
+    chunk_metadata: Mapped[dict[str, object]
+                           ] = mapped_column(JSON, default=dict)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    attempt: Mapped[DocumentProcessingAttempt] = relationship(
+        back_populates="chunks")
+
+
+class DocumentProcessingEvent(Base):
+    __tablename__ = "document_processing_events"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    document_id: Mapped[str] = mapped_column(
+        ForeignKey("documents.id", ondelete="CASCADE"),
+        index=True,
+    )
+    attempt_id: Mapped[str | None] = mapped_column(
+        ForeignKey("document_processing_attempts.id", ondelete="SET NULL")
+    )
+    from_status: Mapped[str | None] = mapped_column(String(20))
+    to_status: Mapped[str] = mapped_column(String(20))
+    error_code: Mapped[str | None] = mapped_column(String(100))
+    detail: Mapped[str | None] = mapped_column(String(500))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

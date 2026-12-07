@@ -42,6 +42,19 @@ class Settings(BaseSettings):
     conversation_page_size: int = Field(default=25, ge=1, le=100)
     conversation_context_tokens: int = Field(default=3000, ge=256, le=30000)
     conversation_summary_tokens: int = Field(default=500, ge=64, le=4000)
+    document_storage_root: str = ".data/documents"
+    document_max_file_bytes: int = Field(default=25 * 1024 * 1024, ge=1024)
+    document_max_batch_files: int = Field(default=10, ge=1, le=100)
+    document_max_text_characters: int = Field(default=10_000_000, ge=1000)
+    document_chunk_size: int = Field(default=1200, ge=100, le=10000)
+    document_chunk_overlap: int = Field(default=200, ge=0, le=5000)
+    document_max_chunks: int = Field(default=5000, ge=1, le=50000)
+
+    @model_validator(mode="after")
+    def validate_document_configuration(self) -> "Settings":
+        if self.document_chunk_overlap >= self.document_chunk_size:
+            raise ValueError("Document chunk overlap must be smaller than chunk size.")
+        return self
 
     @model_validator(mode="after")
     def validate_llm_configuration(self) -> "Settings":

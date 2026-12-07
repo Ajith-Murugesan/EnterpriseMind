@@ -240,6 +240,7 @@ out/
 .nuxt/
 frontend/dist/
 frontend/coverage/
+.data/
 
 # Operating system files
 .DS_Store

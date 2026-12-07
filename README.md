@@ -17,10 +17,17 @@ The project foundation includes:
   immutable versioned prompts, structured-output validation, and model execution traces.
 - Persistent owner-scoped conversations with ordered messages, token-aware context summaries,
   idempotent SSE streaming, cancellation, retry, archive, restore, and retention-aware deletion.
+- Governed PDF, DOCX, TXT, and Markdown ingestion with content-based validation, isolated
+  extraction, versioned processing attempts, atomic chunk activation, replacement, collection
+  access, preview, reprocessing, and content deletion.
 - PostgreSQL with pgvector and Redis services through Docker Compose.
 - Frontend and backend test scaffolding.
 
 Feature modules are being implemented in the dependency order defined by the product backlog.
+
+Uploaded document binaries are stored under `.data/documents` by default. This location is
+ignored by Git and can be changed with `ENTERPRISEMIND_DOCUMENT_STORAGE_ROOT`. Embeddings and
+vector retrieval are intentionally introduced by the next knowledge-indexing module.
 
 ## Local development
 
