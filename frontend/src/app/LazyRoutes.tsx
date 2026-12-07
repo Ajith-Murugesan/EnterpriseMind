@@ -8,6 +8,11 @@ const LlmAdminPage = lazy(() =>
     default: module.LlmAdminPage,
   })),
 )
+const SafetyAdminPage = lazy(() =>
+  import('../features/admin/safety/SafetyAdminPage').then((module) => ({
+    default: module.SafetyAdminPage,
+  })),
+)
 const DocumentsPage = lazy(() =>
   import('../features/documents/DocumentsPage').then((module) => ({
     default: module.DocumentsPage,
@@ -68,6 +73,10 @@ export function LazyChatPage() {
 
 export function LazyLlmAdminPage() {
   return <LlmAdminPage />
+}
+
+export function LazySafetyAdminPage() {
+  return <SafetyAdminPage />
 }
 
 export function LazyDocumentsPage() {

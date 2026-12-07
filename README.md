@@ -35,6 +35,9 @@ The project foundation includes:
 - Immutable human approvals with exact-action payload hashes, expiry, separation of duties,
   optimistic decision versions, write-once audit events, linked tool receipts, and checkpoint-safe
   workflow resume or termination.
+- Versioned guardrail policies with protected invariants, prompt-injection detection, sensitive-data
+  redaction, unsupported-request handling, safe-output validation, auditable decisions, and curated
+  safety evaluations across chat, RAG, tools, and agent entry points.
 - PostgreSQL with pgvector and Redis services through Docker Compose.
 - Frontend and backend test scaffolding.
 
@@ -83,6 +86,12 @@ Policy-matched actions create approval requests exposed through `GET /api/v1/app
 Authorized reviewers can inspect the sanitized exact action and immutable event history, then use
 `POST /api/v1/approvals/{approval_id}/approve` or `/reject` with the current decision version.
 Approvals cannot be self-decided, reused after expiry, or applied when the action payload changes.
+
+Administrators can inspect the active guardrail policy and seven-day decision summary through
+`GET /api/v1/guardrails`, create a validated immutable version with `PUT /api/v1/guardrails/policy`,
+restore a prior configuration through `/policy/{version}/rollback`, and run the curated safety set
+through `POST /api/v1/guardrails/evaluate`. Protected authorization, citation, unsupported-claim,
+injection, redaction, and tool-allowlist controls cannot be disabled.
 
 ## Local development
 

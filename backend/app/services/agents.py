@@ -26,6 +26,7 @@ from app.schemas.agents import (
     AgentWorkflowState,
 )
 from app.schemas.rag import RagOutcome, RagQueryRequest
+from app.services.guardrails import enforce_input
 from app.services.rag import execute_grounded_query
 from app.services.tools import invoke_tool, redact_payload
 from app.tools.registry import get_tool_registry
@@ -91,6 +92,13 @@ async def create_agent_execution(
     user: User,
     payload: AgentExecutionStart,
 ) -> AgentExecution:
+    guarded_request = await enforce_input(
+        session,
+        boundary="agent_input",
+        content=payload.request,
+        user_id=user.id,
+        metadata={"workflow_type": payload.workflow_type},
+    )
     if payload.conversation_id is not None:
         conversation = await session.scalar(
             select(Conversation.id).where(
@@ -110,7 +118,7 @@ async def create_agent_execution(
     execution_id = str(uuid.uuid4())
     state = AgentWorkflowState(
         execution_id=execution_id,
-        request=payload.request,
+        request=guarded_request,
         requester_user_id=user.id,
         conversation_id=payload.conversation_id,
     )
@@ -120,7 +128,7 @@ async def create_agent_execution(
         requester_user_id=user.id,
         conversation_id=payload.conversation_id,
         workflow_type=payload.workflow_type,
-        request_text=payload.request,
+        request_text=guarded_request,
         priority=payload.priority,
         intent=None,
         route=[],

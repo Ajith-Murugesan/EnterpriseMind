@@ -1,8 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import axios from 'axios'
 import { useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
 import { Icon } from '../../components/common/Icon'
+import type { ApiProblem } from '../auth/auth-types'
 import {
   listAgentExecutions,
   startAgentExecution,
@@ -76,7 +78,12 @@ export function AgentsPage() {
       await queryClient.invalidateQueries({ queryKey: ['agents'] })
       void navigate(`/agents/${execution.id}`)
     },
-    onError: (error) => setLocalError(error.message),
+    onError: (error) => {
+      const detail = axios.isAxiosError<ApiProblem>(error)
+        ? error.response?.data.detail
+        : undefined
+      setLocalError(detail ?? 'The workflow request could not be started.')
+    },
   })
 
   const items = useMemo(() => executions.data?.items ?? [], [executions.data?.items])

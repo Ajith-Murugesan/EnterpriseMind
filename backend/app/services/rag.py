@@ -36,6 +36,7 @@ from app.services.document_access import (
     accessible_collections,
     accessible_documents,
 )
+from app.services.guardrails import enforce_input, enforce_output
 from app.services.llm import resolve_active_execution
 from app.services.search import search_authorized_chunks
 
@@ -57,6 +58,19 @@ async def execute_grounded_query(
     request: RagQueryRequest,
 ) -> RagQueryResponse:
     started_at = perf_counter()
+    try:
+        guarded_question = await enforce_input(
+            session,
+            boundary="rag_input",
+            content=request.question,
+            user_id=user.id,
+        )
+    except AppError:
+        return _record_outcome(
+            _safe_outcome(RagOutcome.UNANSWERABLE),
+            started_at=started_at,
+        )
+    request = request.model_copy(update={"question": guarded_question})
     try:
         scope_authorized = await _scope_is_authorized(
             session,
@@ -199,12 +213,33 @@ async def execute_grounded_query(
             started_at=started_at,
         )
 
+    try:
+        safe_answer = await enforce_output(
+            session,
+            content=generated.answer,
+            user_id=user.id,
+            trace_id=trace.id,
+        )
+    except AppError:
+        trace.status = "failed"
+        trace.error_code = "output_guardrail_blocked"
+        await session.commit()
+        return _record_outcome(
+            _safe_outcome(
+                RagOutcome.UNANSWERABLE,
+                evidence=evidence,
+                model=effective.model,
+                trace_id=trace.id,
+            ),
+            started_at=started_at,
+        )
+
     trace.status = "completed"
     await session.commit()
     return _record_outcome(
         RagQueryResponse(
             outcome=RagOutcome.ANSWERED,
-            answer=generated.answer,
+            answer=safe_answer,
             uncertainty=generated.uncertainty,
             citations=citations,
             evidence=evidence,

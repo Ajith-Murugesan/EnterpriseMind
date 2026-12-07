@@ -1,6 +1,17 @@
 from fastapi import APIRouter
 
-from app.api.v1 import agents, approvals, auth, chat, documents, health, llm, search, tools
+from app.api.v1 import (
+    agents,
+    approvals,
+    auth,
+    chat,
+    documents,
+    guardrails,
+    health,
+    llm,
+    search,
+    tools,
+)
 
 router = APIRouter()
 router.include_router(auth.router, prefix="/auth", tags=["Authentication"])
@@ -12,3 +23,4 @@ router.include_router(search.router, prefix="/rag", tags=["Enterprise search"])
 router.include_router(tools.router, prefix="/tools", tags=["Business tools"])
 router.include_router(agents.router, prefix="/agents", tags=["Agent workflows"])
 router.include_router(approvals.router, prefix="/approvals", tags=["Human approvals"])
+router.include_router(guardrails.router, prefix="/guardrails", tags=["Guardrails"])

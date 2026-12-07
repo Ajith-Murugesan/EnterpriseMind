@@ -21,6 +21,7 @@ from app.schemas.chat import GroundedChatRequest
 from app.schemas.rag import RagQueryRequest
 from app.services.context import build_conversation_context
 from app.services.conversations import get_owned_conversation
+from app.services.guardrails import enforce_input, enforce_output
 from app.services.llm import resolve_active_execution
 from app.services.prompts import get_prompt_version, render_prompt
 from app.services.rag import execute_grounded_query, persist_message_citations
@@ -40,6 +41,13 @@ async def prepare_message_pair(
     content: str,
     client_request_id: str,
 ) -> tuple[Message, Message, bool]:
+    content = await enforce_input(
+        session,
+        boundary="chat_input",
+        content=content,
+        user_id=user_id,
+        metadata={"conversation_id": conversation_id},
+    )
     conversation = await get_owned_conversation(
         session,
         conversation_id=conversation_id,
@@ -315,20 +323,18 @@ async def stream_assistant_response(
                 break
             if provider_event.type == StreamEventType.TOKEN:
                 content_parts.append(provider_event.content)
-                yield emit(
-                    "delta",
-                    {
-                        "message_id": assistant_message.id,
-                        "delta": provider_event.content,
-                    },
-                )
             elif provider_event.type == StreamEventType.COMPLETED:
                 usage = (
                     provider_event.usage.model_dump() if provider_event.usage is not None else None
                 )
             pending_event = asyncio.create_task(anext(provider_stream))
 
-        assistant_message.content = "".join(content_parts).strip()
+        assistant_message.content = await enforce_output(
+            session,
+            content="".join(content_parts).strip(),
+            user_id=user_id,
+            trace_id=trace.id,
+        )
         assistant_message.status = "completed"
         assistant_message.token_usage = usage
         assistant_message.completed_at = datetime.now(UTC)
@@ -338,6 +344,13 @@ async def stream_assistant_response(
         if conversation is not None:
             conversation.updated_at = assistant_message.completed_at
         await session.commit()
+        yield emit(
+            "delta",
+            {
+                "message_id": assistant_message.id,
+                "delta": assistant_message.content,
+            },
+        )
         yield emit(
             "metadata",
             {

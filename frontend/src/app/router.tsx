@@ -19,6 +19,7 @@ import {
   LazyLlmAdminPage,
   LazyKnowledgePage,
   LazyRoute,
+  LazySafetyAdminPage,
   LazyToolsPage,
 } from './LazyRoutes'
 
@@ -172,6 +173,16 @@ export const router = createBrowserRouter([
               <PermissionRoute permission="admin:manage">
                 <LazyRoute>
                   <LazyLlmAdminPage />
+                </LazyRoute>
+              </PermissionRoute>
+            ),
+          },
+          {
+            path: 'admin/guardrails',
+            element: (
+              <PermissionRoute permission="admin:manage">
+                <LazyRoute>
+                  <LazySafetyAdminPage />
                 </LazyRoute>
               </PermissionRoute>
             ),

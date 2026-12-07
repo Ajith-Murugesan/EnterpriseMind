@@ -521,6 +521,47 @@ class ApprovalEvent(Base):
     approval: Mapped[ApprovalRequest] = relationship(back_populates="events")
 
 
+class GuardrailPolicy(Base):
+    __tablename__ = "guardrail_policies"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4())
+    )
+    version: Mapped[int] = mapped_column(Integer, unique=True, index=True)
+    config: Mapped[dict[str, object]] = mapped_column(JSON)
+    change_note: Mapped[str] = mapped_column(String(500))
+    created_by_user_id: Mapped[str | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    is_active: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
+class GuardrailDecision(Base):
+    __tablename__ = "guardrail_decisions"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4())
+    )
+    policy_id: Mapped[str | None] = mapped_column(
+        ForeignKey("guardrail_policies.id", ondelete="SET NULL"), index=True
+    )
+    policy_version: Mapped[int] = mapped_column(Integer)
+    boundary: Mapped[str] = mapped_column(String(30), index=True)
+    decision: Mapped[str] = mapped_column(String(30), index=True)
+    reason_codes: Mapped[list[str]] = mapped_column(JSON)
+    matched_rules: Mapped[list[str]] = mapped_column(JSON)
+    input_hash: Mapped[str] = mapped_column(String(64))
+    sanitized: Mapped[bool] = mapped_column(Boolean, default=False)
+    user_id: Mapped[str | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), index=True
+    )
+    workflow_id: Mapped[str | None] = mapped_column(String(36), index=True)
+    trace_id: Mapped[str | None] = mapped_column(String(36), index=True)
+    metadata_json: Mapped[dict[str, object]] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
 class ConversationSummary(Base):
     __tablename__ = "conversation_summaries"
     __table_args__ = (

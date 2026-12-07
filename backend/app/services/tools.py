@@ -1,4 +1,5 @@
 import asyncio
+import json
 import logging
 from datetime import UTC, datetime
 from time import perf_counter
@@ -12,7 +13,9 @@ from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.permissions import PermissionCode
 from app.db.models import Conversation, ToolExecution, User
+from app.schemas.guardrails import GuardrailAction
 from app.schemas.tools import ToolExecutionResponse
+from app.services.guardrails import evaluate_text
 from app.tools.registry import ToolRegistry
 from app.tools.types import (
     ApprovalPolicy,
@@ -269,6 +272,22 @@ async def _validate_invocation(
             status=ToolExecutionStatus.BLOCKED,
             error_code="tool_recursion_blocked",
             error_detail="The tool recursion depth exceeds the configured limit.",
+        )
+    guardrail = await evaluate_text(
+        session,
+        boundary="tool_input",
+        content=json.dumps(raw_arguments, sort_keys=True, default=str),
+        user_id=user.id,
+        workflow_id=execution.workflow_id,
+        metadata={"tool_name": definition.name},
+    )
+    if guardrail.action in {GuardrailAction.BLOCK, GuardrailAction.RESTRICT}:
+        return await _finish_execution(
+            session,
+            execution=execution,
+            status=ToolExecutionStatus.BLOCKED,
+            error_code=guardrail.reason_codes[0],
+            error_detail="The tool request was blocked by the active safety policy.",
         )
     if conversation_id:
         owned = await session.scalar(
