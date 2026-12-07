@@ -230,11 +230,53 @@ class Message(Base):
         ForeignKey("model_traces.id", ondelete="SET NULL")
     )
     error_code: Mapped[str | None] = mapped_column(String(100))
+    rag_outcome: Mapped[str | None] = mapped_column(String(40))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     completed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True))
     conversation: Mapped[Conversation] = relationship(
         back_populates="messages")
+    citation_records: Mapped[list["MessageCitation"]] = relationship(
+        back_populates="message",
+        cascade="all, delete-orphan",
+        order_by="MessageCitation.evidence_index",
+    )
+
+
+class MessageCitation(Base):
+    __tablename__ = "message_citations"
+    __table_args__ = (
+        UniqueConstraint(
+            "message_id",
+            "evidence_id",
+            name="uq_message_citations_message_evidence",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    message_id: Mapped[str] = mapped_column(
+        ForeignKey("messages.id", ondelete="CASCADE"),
+        index=True,
+    )
+    evidence_id: Mapped[str] = mapped_column(String(20))
+    evidence_index: Mapped[int] = mapped_column(Integer)
+    document_id: Mapped[str | None] = mapped_column(
+        ForeignKey("documents.id", ondelete="SET NULL"),
+        index=True,
+    )
+    chunk_id: Mapped[str | None] = mapped_column(
+        ForeignKey("document_chunks.id", ondelete="SET NULL"),
+        index=True,
+    )
+    filename: Mapped[str] = mapped_column(String(255))
+    page_number: Mapped[int | None] = mapped_column(Integer)
+    section: Mapped[str | None] = mapped_column(String(255))
+    chunk_index: Mapped[int] = mapped_column(Integer)
+    score: Mapped[float] = mapped_column(Float)
+    excerpt: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    message: Mapped[Message] = relationship(back_populates="citation_records")
 
 
 class ConversationSummary(Base):

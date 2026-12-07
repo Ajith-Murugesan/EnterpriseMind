@@ -14,11 +14,13 @@ from app.schemas.chat import (
     ConversationListResponse,
     ConversationResponse,
     ConversationUpdate,
+    GroundedChatRequest,
     MessageListResponse,
     MessageResponse,
 )
 from app.services.chat import (
     cancel_generation,
+    complete_grounded_message,
     prepare_message_pair,
     prepare_retry,
     stream_assistant_response,
@@ -29,8 +31,32 @@ from app.services.conversations import (
     list_owned_conversations,
     transition_conversation,
 )
+from app.services.rag import get_authorized_message_citations
 
 router = APIRouter()
+
+
+async def _message_response(
+    session: DatabaseSession,
+    *,
+    message: Message,
+    user: CurrentUser,
+) -> MessageResponse:
+    citations, citation_status = await get_authorized_message_citations(
+        session,
+        message=message,
+        user=user,
+    )
+    values = {
+        key: getattr(message, key)
+        for key in MessageResponse.model_fields
+        if key not in {"citations", "citation_status"}
+    }
+    return MessageResponse(
+        **values,
+        citations=citations,
+        citation_status=citation_status,
+    )
 
 
 @router.post(
@@ -104,7 +130,10 @@ async def read_conversation(
     ).all()
     return ConversationDetailResponse(
         **ConversationResponse.model_validate(conversation).model_dump(),
-        messages=[MessageResponse.model_validate(message) for message in messages],
+        messages=[
+            await _message_response(session, message=message, user=user)
+            for message in messages
+        ],
     )
 
 
@@ -219,8 +248,30 @@ async def list_messages(
         )
     ).all()
     return MessageListResponse(
-        items=[MessageResponse.model_validate(message) for message in messages]
+        items=[
+            await _message_response(session, message=message, user=user)
+            for message in messages
+        ]
     )
+
+
+@router.post(
+    "/conversations/{conversation_id}/messages/grounded",
+    response_model=MessageResponse,
+)
+async def create_grounded_message(
+    conversation_id: str,
+    payload: GroundedChatRequest,
+    session: DatabaseSession,
+    user: CurrentUser,
+) -> MessageResponse:
+    assistant = await complete_grounded_message(
+        session,
+        conversation_id=conversation_id,
+        user=user,
+        payload=payload,
+    )
+    return await _message_response(session, message=assistant, user=user)
 
 
 @router.post("/conversations/{conversation_id}/messages/stream")

@@ -14,6 +14,7 @@ import {
   renameConversation,
   restoreConversation,
   retryMessage,
+  sendGroundedMessage,
   streamMessage,
   type StreamEvent,
 } from './chat-service'
@@ -31,6 +32,7 @@ export function ChatPage() {
   const [streamingMessageId, setStreamingMessageId] = useState<string | null>(null)
   const [streamError, setStreamError] = useState<string | null>(null)
   const [isStreaming, setIsStreaming] = useState(false)
+  const [groundedMode, setGroundedMode] = useState(true)
 
   const conversations = useQuery({
     queryKey: ['chat', 'conversations', search, showArchived],
@@ -94,10 +96,31 @@ export function ChatPage() {
     if (!conversationId || !content || isStreaming) return
     setInput('')
     setDraftUser(content)
+    if (groundedMode) {
+      setIsStreaming(true)
+      setStreamError(null)
+      void sendGroundedMessage(conversationId, content, crypto.randomUUID())
+        .catch((error: unknown) => {
+          setStreamError(error instanceof Error ? error.message : 'Grounded search failed.')
+        })
+        .finally(async () => {
+          setIsStreaming(false)
+          setDraftUser(null)
+          await refreshChat()
+        })
+      return
+    }
     void runStream((signal) =>
       streamMessage(conversationId, content, crypto.randomUUID(), signal, handleEvent),
     )
   }
+
+  const evidence = conversation.data?.messages.flatMap((message) =>
+    message.citations.map((citation) => ({ ...citation, messageId: message.id })),
+  ) ?? []
+  const hasUnavailableCitations = conversation.data?.messages.some(
+    (message) => message.citation_status === 'unavailable',
+  )
 
   const retry = (messageId: string) => {
     if (!conversationId || isStreaming) return
@@ -189,7 +212,7 @@ export function ChatPage() {
                 <small>{conversation.data.status} · EnterpriseMind model platform</small>
               </div>
               <div>
-                <span className="grounded-chip"><Icon name="shield" /> Model response</span>
+                <span className="grounded-chip"><Icon name="shield" /> Grounded</span>
                 <button type="button" onClick={rename}>Rename</button>
                 <button type="button" onClick={() => void archive()}>
                   {conversation.data.status === 'archived' ? 'Restore' : 'Archive'}
@@ -219,6 +242,30 @@ export function ChatPage() {
                     >
                       {message.content || `Response ${message.status}`}
                     </ReactMarkdown>
+                    {message.citations.length ? (
+                      <div className="message-citations" aria-label="Answer citations">
+                        {message.citations.map((citation, index) => (
+                          <a
+                            key={citation.evidence_id}
+                            href={citation.document_url}
+                            aria-label={`Source ${index + 1}: ${citation.filename}`}
+                          >
+                            {index + 1}
+                          </a>
+                        ))}
+                      </div>
+                    ) : null}
+                    {message.rag_outcome && message.rag_outcome !== 'answered' ? (
+                      <div className="grounding-outcome">
+                        <Icon name="shield" />
+                        Evidence status: {message.rag_outcome.replaceAll('_', ' ')}
+                      </div>
+                    ) : null}
+                    {message.citation_status === 'unavailable' ? (
+                      <div className="grounding-outcome warning">
+                        One or more sources are no longer available to your account.
+                      </div>
+                    ) : null}
                     <small>
                       {message.status} · {new Date(message.created_at).toLocaleTimeString()}
                     </small>
@@ -266,7 +313,15 @@ export function ChatPage() {
                   }}
                 />
                 <div className="composer-actions">
-                  <span className="knowledge-chip"><Icon name="knowledge" /> Enterprise knowledge</span>
+                  <button
+                    type="button"
+                    className={`knowledge-chip ${groundedMode ? 'active' : ''}`}
+                    onClick={() => setGroundedMode((current) => !current)}
+                    aria-pressed={groundedMode}
+                  >
+                    <Icon name="knowledge" />
+                    {groundedMode ? 'Enterprise knowledge on' : 'Enterprise knowledge off'}
+                  </button>
                   {isStreaming ? (
                     <button
                       type="button"
@@ -306,11 +361,38 @@ export function ChatPage() {
           <h2>Sources & evidence</h2>
           <p>Authorized passages used by grounded responses</p>
         </header>
-        <div className="chat-evidence-empty">
-          <Icon name="documents" />
-          <strong>No evidence retrieved yet</strong>
-          <p>Document citations will appear here when knowledge retrieval is enabled.</p>
-        </div>
+        {evidence.length ? (
+          <div className="chat-source-list">
+            {evidence.map((citation) => (
+              <a
+                className="chat-source-card"
+                href={citation.document_url}
+                key={`${citation.messageId}:${citation.evidence_id}`}
+              >
+                <span>{Math.round(citation.score * 100)}% relevant</span>
+                <strong>{citation.filename}</strong>
+                <small>
+                  {citation.page_number ? `Page ${citation.page_number}` : 'Extracted text'}
+                  {citation.section ? ` · ${citation.section}` : ''}
+                  {` · Chunk ${citation.chunk_index + 1}`}
+                </small>
+                <p>{citation.excerpt}</p>
+              </a>
+            ))}
+          </div>
+        ) : (
+          <div className="chat-evidence-empty">
+            <Icon name="documents" />
+            <strong>No evidence retrieved yet</strong>
+            <p>Authorized document citations appear after a grounded answer.</p>
+          </div>
+        )}
+        {hasUnavailableCitations ? (
+          <div className="document-notice warning">
+            <Icon name="shield" />
+            <span>Some previously cited sources are deleted or no longer authorized.</span>
+          </div>
+        ) : null}
         <div className="document-notice">
           <Icon name="shield" />
           <span>Answers are restricted to sources you are authorized to access.</span>

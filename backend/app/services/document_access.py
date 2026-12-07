@@ -36,6 +36,18 @@ def accessible_documents(user: User, *, manage: bool = False):
     )
 
 
+def accessible_collections(user: User):
+    collection_access = exists(
+        select(CollectionAccess.id).where(
+            CollectionAccess.collection_id == DocumentCollection.id,
+            CollectionAccess.user_id == user.id,
+        )
+    )
+    if is_admin(user):
+        return DocumentCollection.id.is_not(None)
+    return or_(DocumentCollection.owner_id == user.id, collection_access)
+
+
 async def get_accessible_document(
     session: AsyncSession,
     *,

@@ -1,0 +1,32 @@
+{
+  "version": "1.0.0",
+  "description": "Initial deterministic grounded RAG regression cases.",
+  "thresholds": {
+    "retrieval_recall": 0.8,
+    "faithfulness": 1.0,
+    "citation_correctness": 0.9
+  },
+  "cases": [
+    {
+      "id": "refund-delay",
+      "question": "When can a delayed order receive a refund?",
+      "expected_documents": ["refund-policy.md"],
+      "expected_passages": ["delayed more than seven calendar days"],
+      "reference_answer": "Orders delayed more than seven calendar days qualify for a refund."
+    },
+    {
+      "id": "high-value-approval",
+      "question": "Who approves a high-value refund?",
+      "expected_documents": ["approval-matrix.md"],
+      "expected_passages": ["manager approval"],
+      "reference_answer": "A manager must approve a high-value refund."
+    },
+    {
+      "id": "unsupported-vacation",
+      "question": "What is the vacation policy?",
+      "expected_documents": [],
+      "expected_passages": [],
+      "reference_answer": null
+    }
+  ]
+}

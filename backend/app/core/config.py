@@ -61,6 +61,10 @@ class Settings(BaseSettings):
     search_semantic_weight: float = Field(default=0.75, ge=0, le=1)
     search_query_rewrite_enabled: bool = False
     search_query_rewrite_max_terms: int = Field(default=64, ge=4, le=256)
+    rag_top_k: int = Field(default=6, ge=1, le=25)
+    rag_min_evidence_score: float = Field(default=0.2, ge=0, le=1)
+    rag_context_tokens: int = Field(default=2400, ge=256, le=16000)
+    rag_max_evidence_characters: int = Field(default=6000, ge=500, le=50000)
 
     @model_validator(mode="after")
     def validate_document_configuration(self) -> "Settings":
@@ -76,6 +80,8 @@ class Settings(BaseSettings):
             )
         if self.search_default_limit > self.search_max_limit:
             raise ValueError("The default search limit cannot exceed the maximum.")
+        if self.rag_top_k > self.search_max_limit:
+            raise ValueError("The RAG result limit cannot exceed the search maximum.")
         return self
 
     @model_validator(mode="after")

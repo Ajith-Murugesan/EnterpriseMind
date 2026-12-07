@@ -2,6 +2,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.schemas.rag import RagCitation, RagOutcome
+
 
 class ConversationCreate(BaseModel):
     title: str = Field(default="New conversation", min_length=1, max_length=160)
@@ -46,6 +48,9 @@ class MessageResponse(BaseModel):
     error_code: str | None
     created_at: datetime
     completed_at: datetime | None
+    citations: list[RagCitation] = Field(default_factory=list)
+    citation_status: str = "none"
+    rag_outcome: RagOutcome | None = None
 
 
 class ConversationDetailResponse(ConversationResponse):
@@ -55,6 +60,11 @@ class ConversationDetailResponse(ConversationResponse):
 class ChatStreamRequest(BaseModel):
     content: str = Field(min_length=1, max_length=20000)
     client_request_id: str = Field(min_length=8, max_length=100)
+
+
+class GroundedChatRequest(ChatStreamRequest):
+    collection_ids: list[str] = Field(default_factory=list, max_length=25)
+    document_ids: list[str] = Field(default_factory=list, max_length=50)
 
 
 class MessageListResponse(BaseModel):

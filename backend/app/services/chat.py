@@ -8,7 +8,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError
-from app.db.models import Conversation, Message, ModelTrace
+from app.db.models import Conversation, Message, ModelTrace, User
 from app.llm.types import (
     ChatMessage,
     CompletionRequest,
@@ -17,10 +17,13 @@ from app.llm.types import (
     StreamEvent,
     StreamEventType,
 )
+from app.schemas.chat import GroundedChatRequest
+from app.schemas.rag import RagQueryRequest
 from app.services.context import build_conversation_context
 from app.services.conversations import get_owned_conversation
 from app.services.llm import resolve_active_execution
 from app.services.prompts import get_prompt_version, render_prompt
+from app.services.rag import execute_grounded_query, persist_message_citations
 
 _cancellations: dict[str, asyncio.Event] = {}
 
@@ -401,3 +404,51 @@ def cancel_generation(message_id: str) -> bool:
         return False
     cancellation.set()
     return True
+
+
+async def complete_grounded_message(
+    session: AsyncSession,
+    *,
+    conversation_id: str,
+    user: User,
+    payload: GroundedChatRequest,
+) -> Message:
+    _, assistant, created = await prepare_message_pair(
+        session,
+        conversation_id=conversation_id,
+        user_id=user.id,
+        content=payload.content,
+        client_request_id=payload.client_request_id,
+    )
+    if not created:
+        return assistant
+    assistant.status = "streaming"
+    await session.commit()
+    response = await execute_grounded_query(
+        session,
+        user=user,
+        request=RagQueryRequest(
+            question=payload.content,
+            collection_ids=payload.collection_ids,
+            document_ids=payload.document_ids,
+        ),
+    )
+    assistant.content = response.answer
+    assistant.status = "completed"
+    assistant.model_name = response.model
+    assistant.prompt_name = "grounded-rag" if response.model else None
+    assistant.prompt_version = 1 if response.model else None
+    assistant.model_trace_id = response.trace_id
+    assistant.rag_outcome = response.outcome
+    assistant.completed_at = datetime.now(UTC)
+    await persist_message_citations(
+        session,
+        message=assistant,
+        response=response,
+    )
+    conversation = await session.get(Conversation, conversation_id)
+    if conversation is not None:
+        conversation.updated_at = assistant.completed_at
+    await session.commit()
+    await session.refresh(assistant)
+    return assistant

@@ -25,6 +25,33 @@ export interface ChatMessage {
   error_code: string | null
   created_at: string
   completed_at: string | null
+  citations: RagCitation[]
+  citation_status: 'none' | 'available' | 'unavailable'
+  rag_outcome: RagOutcome | null
+}
+
+export type RagOutcome =
+  | 'answered'
+  | 'no_evidence'
+  | 'below_threshold'
+  | 'unsupported_scope'
+  | 'unanswerable'
+  | 'retrieval_failed'
+  | 'generation_failed'
+  | 'citation_invalid'
+
+export interface RagCitation {
+  evidence_id: string
+  document_id: string
+  chunk_id: string
+  filename: string
+  page_number: number | null
+  section: string | null
+  chunk_index: number
+  score: number
+  excerpt: string
+  document_url: string
+  source_url: string | null
 }
 
 export interface ConversationDetail extends Conversation {
@@ -188,4 +215,19 @@ export async function retryMessage(
     signal,
   )
   await consumeSse(response, onEvent)
+}
+
+export async function sendGroundedMessage(
+  conversationId: string,
+  content: string,
+  clientRequestId: string,
+): Promise<ChatMessage> {
+  const { data } = await apiClient.post<ChatMessage>(
+    `/chat/conversations/${conversationId}/messages/grounded`,
+    {
+      content,
+      client_request_id: clientRequestId,
+    },
+  )
+  return data
 }

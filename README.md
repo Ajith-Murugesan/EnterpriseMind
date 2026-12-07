@@ -23,6 +23,9 @@ The project foundation includes:
 - Normalized document/query embeddings, migration-managed pgvector and full-text indexes,
   permission-aware semantic and hybrid retrieval, collection/document filters, deterministic
   ranking, and citation-ready enterprise search results.
+- Grounded RAG orchestration with bounded untrusted-evidence context, structured answers,
+  explicit insufficiency outcomes, validated citations, persisted message evidence, current-access
+  source resolution, and a wireframe-aligned grounded chat experience.
 - PostgreSQL with pgvector and Redis services through Docker Compose.
 - Frontend and backend test scaffolding.
 
@@ -34,6 +37,24 @@ normalized hash provider supports local development and CI without model downloa
 `backend[embeddings]` and configure `ENTERPRISEMIND_EMBEDDING_PROVIDER=sentence-transformers` to
 use a compatible Sentence Transformers model. Reprocess documents created before migration
 `20261207_0005` to generate their vectors.
+
+Grounded answers are available through `POST /api/v1/rag/query` and grounded conversation messages
+through `POST /api/v1/chat/conversations/{conversation_id}/messages/grounded`. Answers never expose
+persisted source snapshots after access is revoked: source cards and
+`GET /api/v1/rag/sources/{message_id}/{evidence_id}` re-check current document authorization.
+
+The versioned deterministic RAG evaluation dataset is in `backend/evaluation/rag_v1.json`. Generate
+machine-readable and human-readable reports without a live model provider:
+
+```bash
+cd backend
+python -m app.evaluation.rag evaluation/rag_v1.json predictions.json \
+  --json-output rag-report.json --markdown-output rag-report.md --enforce-thresholds
+```
+
+Standard CI uses deterministic metrics and does not call a live provider. The optional
+`app.evaluation.judge.judge_answer_with_model` interface records model-judge executions as normal
+model traces when deeper evaluation is explicitly requested.
 
 ## Local development
 
