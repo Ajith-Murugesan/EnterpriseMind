@@ -65,6 +65,23 @@ export interface ConversationList {
   total: number
 }
 
+export interface ConversationMemory {
+  conversation_id: string
+  inherited_from_other_conversations: boolean
+  summaries: Array<{
+    id: string
+    source_start_sequence: number
+    source_end_sequence: number
+    content: string
+    token_estimate: number
+    prompt_name: string
+    prompt_version: number
+    created_at: string
+  }>
+  recent_message_limit: number
+  recent_message_ttl_seconds: number
+}
+
 export interface StreamEvent {
   id: string
   type: 'start' | 'delta' | 'metadata' | 'complete' | 'cancelled' | 'error' | 'heartbeat'
@@ -116,6 +133,18 @@ export async function restoreConversation(id: string): Promise<Conversation> {
 
 export async function deleteConversation(id: string): Promise<void> {
   await apiClient.delete(`/chat/conversations/${id}`)
+}
+
+export async function getConversationMemory(id: string): Promise<ConversationMemory> {
+  const { data } = await apiClient.get<ConversationMemory>(`/memory/conversations/${id}`)
+  return data
+}
+
+export async function regenerateConversationMemory(id: string): Promise<ConversationMemory> {
+  const { data } = await apiClient.post<ConversationMemory>(
+    `/memory/conversations/${id}/regenerate`,
+  )
+  return data
 }
 
 export async function cancelResponse(conversationId: string, messageId: string): Promise<void> {

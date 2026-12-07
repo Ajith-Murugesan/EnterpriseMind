@@ -38,6 +38,9 @@ The project foundation includes:
 - Versioned guardrail policies with protected invariants, prompt-injection detection, sensitive-data
   redaction, unsupported-request handling, safe-output validation, auditable decisions, and curated
   safety evaluations across chat, RAG, tools, and agent entry points.
+- Bounded Redis short-term memory with isolated conversation, workflow-state, and tool-result
+  namespaces; PostgreSQL-safe fallback; relevance-aware conversation summaries and provenance;
+  explicit user preferences; and observable retention cleanup.
 - PostgreSQL with pgvector and Redis services through Docker Compose.
 - Frontend and backend test scaffolding.
 
@@ -92,6 +95,14 @@ Administrators can inspect the active guardrail policy and seven-day decision su
 restore a prior configuration through `/policy/{version}/rollback`, and run the curated safety set
 through `POST /api/v1/guardrails/evaluate`. Protected authorization, citation, unsupported-claim,
 injection, redaction, and tool-allowlist controls cannot be disabled.
+
+Conversation memory remains scoped to one user and one conversation. Recent context is cached with
+bounded TTLs while durable messages, summaries, workflow checkpoints, approvals, and explicit
+preferences remain in PostgreSQL. Users can inspect or regenerate summaries through
+`GET /api/v1/memory/conversations/{conversation_id}` and `/regenerate`, and manage explicit
+preferences through `/api/v1/memory/preferences`. Administrators can inspect the retention matrix
+and run dry-run or active cleanup through `/api/v1/memory/retention` and `/api/v1/memory/cleanup`;
+approval records are preserved.
 
 ## Local development
 

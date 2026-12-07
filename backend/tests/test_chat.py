@@ -196,6 +196,7 @@ async def test_context_budget_summarizes_old_completed_messages(
         lambda: SimpleNamespace(
             conversation_context_tokens=25,
             conversation_summary_tokens=40,
+            memory_recent_message_limit=4,
         ),
     )
     async with session_factory() as session:
@@ -248,6 +249,7 @@ async def test_context_budget_summarizes_old_completed_messages(
         context = await build_conversation_context(
             session,
             conversation_id=conversation.id,
+            user_id=user.id,
         )
         summary_count = await session.scalar(
             select(func.count())

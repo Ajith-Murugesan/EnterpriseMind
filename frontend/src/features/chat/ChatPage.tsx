@@ -10,8 +10,10 @@ import {
   createConversation,
   deleteConversation,
   getConversation,
+  getConversationMemory,
   listConversations,
   renameConversation,
+  regenerateConversationMemory,
   restoreConversation,
   retryMessage,
   sendGroundedMessage,
@@ -43,11 +45,22 @@ export function ChatPage() {
     queryFn: () => getConversation(conversationId ?? ''),
     enabled: Boolean(conversationId),
   })
+  const memory = useQuery({
+    queryKey: ['chat', 'memory', conversationId],
+    queryFn: () => getConversationMemory(conversationId ?? ''),
+    enabled: Boolean(conversationId),
+  })
   const create = useMutation({
     mutationFn: createConversation,
     onSuccess: async (created) => {
       await queryClient.invalidateQueries({ queryKey: ['chat', 'conversations'] })
       navigate(`/chat/${created.id}`)
+    },
+  })
+  const regenerateMemory = useMutation({
+    mutationFn: () => regenerateConversationMemory(conversationId ?? ''),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['chat', 'memory', conversationId] })
     },
   })
 
@@ -150,7 +163,12 @@ export function ChatPage() {
   }
 
   const remove = async () => {
-    if (!conversationId || !window.confirm('Delete this conversation?')) return
+    if (
+      !conversationId ||
+      !window.confirm(
+        'Delete this conversation? It is hidden immediately, its short-term cache is removed, and durable records follow the configured retention schedule.',
+      )
+    ) return
     await deleteConversation(conversationId)
     await queryClient.invalidateQueries({ queryKey: ['chat', 'conversations'] })
     navigate('/chat')
@@ -397,6 +415,30 @@ export function ChatPage() {
           <Icon name="shield" />
           <span>Answers are restricted to sources you are authorized to access.</span>
         </div>
+        {conversationId && memory.data ? (
+          <section className="chat-memory-card">
+            <header>
+              <div>
+                <h3>Conversation memory</h3>
+                <p>Separate from enterprise evidence</p>
+              </div>
+              <span>{memory.data.summaries.length} summaries</span>
+            </header>
+            <dl>
+              <div><dt>Recent window</dt><dd>{memory.data.recent_message_limit} messages</dd></div>
+              <div><dt>Cache expiry</dt><dd>{Math.round(memory.data.recent_message_ttl_seconds / 60)} min</dd></div>
+              <div><dt>Cross-chat context</dt><dd>Never inherited</dd></div>
+            </dl>
+            <button
+              className="secondary-button"
+              type="button"
+              disabled={regenerateMemory.isPending}
+              onClick={() => regenerateMemory.mutate()}
+            >
+              <Icon name="refresh" /> Regenerate summaries
+            </button>
+          </section>
+        ) : null}
       </aside>
     </div>
   )

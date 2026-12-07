@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.db.models import Conversation
+from app.services.memory import get_memory_repository
 
 logger = logging.getLogger(__name__)
 
@@ -102,6 +103,10 @@ async def delete_conversation(
     else:
         await session.execute(delete(Conversation).where(Conversation.id == conversation.id))
     await session.commit()
+    await get_memory_repository().invalidate_conversation(
+        user_id=conversation.user_id,
+        conversation_id=conversation.id,
+    )
     logger.info(
         "conversation_deleted",
         extra={

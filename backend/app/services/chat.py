@@ -23,6 +23,7 @@ from app.services.context import build_conversation_context
 from app.services.conversations import get_owned_conversation
 from app.services.guardrails import enforce_input, enforce_output
 from app.services.llm import resolve_active_execution
+from app.services.memory import get_memory_repository
 from app.services.prompts import get_prompt_version, render_prompt
 from app.services.rag import execute_grounded_query, persist_message_citations
 
@@ -130,6 +131,13 @@ async def prepare_message_pair(
         conversation.title = content.strip().replace("\n", " ")[:72]
     conversation.updated_at = now
     await session.commit()
+    await get_memory_repository().append_recent_message(
+        user_id=user_id,
+        conversation_id=conversation_id,
+        sequence=user_message.sequence,
+        role=user_message.role,
+        content=user_message.content,
+    )
     return user_message, assistant_message, True
 
 
@@ -249,6 +257,7 @@ async def stream_assistant_response(
         context = await build_conversation_context(
             session,
             conversation_id=conversation_id,
+            user_id=user_id,
         )
         messages = [
             ChatMessage(
@@ -279,6 +288,13 @@ async def stream_assistant_response(
         assistant_message.prompt_version = prompt.version
         assistant_message.model_trace_id = trace.id
         await session.commit()
+        await get_memory_repository().append_recent_message(
+            user_id=user_id,
+            conversation_id=conversation_id,
+            sequence=assistant_message.sequence,
+            role=assistant_message.role,
+            content=assistant_message.content,
+        )
         yield emit(
             "start",
             {
@@ -464,4 +480,11 @@ async def complete_grounded_message(
         conversation.updated_at = assistant.completed_at
     await session.commit()
     await session.refresh(assistant)
+    await get_memory_repository().append_recent_message(
+        user_id=user.id,
+        conversation_id=conversation_id,
+        sequence=assistant.sequence,
+        role=assistant.role,
+        content=assistant.content,
+    )
     return assistant

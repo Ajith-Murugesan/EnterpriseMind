@@ -9,6 +9,7 @@ from app.api.v1 import (
     guardrails,
     health,
     llm,
+    memory,
     search,
     tools,
 )
@@ -24,3 +25,4 @@ router.include_router(tools.router, prefix="/tools", tags=["Business tools"])
 router.include_router(agents.router, prefix="/agents", tags=["Agent workflows"])
 router.include_router(approvals.router, prefix="/approvals", tags=["Human approvals"])
 router.include_router(guardrails.router, prefix="/guardrails", tags=["Guardrails"])
+router.include_router(memory.router, prefix="/memory", tags=["Memory"])

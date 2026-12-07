@@ -27,6 +27,7 @@ from app.schemas.agents import (
 )
 from app.schemas.rag import RagOutcome, RagQueryRequest
 from app.services.guardrails import enforce_input
+from app.services.memory import get_memory_repository
 from app.services.rag import execute_grounded_query
 from app.services.tools import invoke_tool, redact_payload
 from app.tools.registry import get_tool_registry
@@ -676,6 +677,11 @@ async def _checkpoint(
     execution.state = serialized_state
     execution.updated_at = datetime.now(UTC)
     await session.commit()
+    await get_memory_repository().set_workflow_state(
+        user_id=workflow.requester_user_id,
+        workflow_id=execution_id,
+        state=serialized_state,
+    )
 
 
 async def _ensure_active(session: AsyncSession, execution_id: str) -> None:
